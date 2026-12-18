@@ -182,6 +182,23 @@
   outline-offset: 1px;
 }
 
+.otherInput {
+  margin-top: 12px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-page);
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.otherInput:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
 .sliderBlock {
   display: flex;
   flex-direction: column;

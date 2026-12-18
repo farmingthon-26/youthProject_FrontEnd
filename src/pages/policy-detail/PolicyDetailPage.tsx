@@ -9,26 +9,48 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { askPolicyQuestion, fetchPolicyEasyExplanation } from '@/entities/policy'
+import {
+  evaluatePolicyById,
+  isClosedReference,
+  type EvaluateResponse,
+} from '@/entities/match'
+import {
+  askPolicyQuestion,
+  fetchPolicyEasyExplanation,
+  fetchPolicyFaq,
+  type FaqItem,
+} from '@/entities/policy'
 import { useAppState } from '@/features/app-flow'
 import { cn, formatManWon } from '@/shared/lib'
-import { Button } from '@/shared/ui'
+import { Badge, Button } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './PolicyDetailPage.module.css'
 
 export function PolicyDetailPage() {
-  const { selectedMatchedPolicy, matchSource, navigate, goBack } = useAppState()
+  const { profile, selectedMatchedPolicy, matchSource, navigate, goBack } = useAppState()
 
   const { policy, reason, benefit_calc, needs_check_reasons } = selectedMatchedPolicy
 
   const [easyExplanationState, setEasyExplanationState] = useState<{
     policyId: string
     text: string
+    source: 'ai' | 'template'
+    disclaimer: string
+  } | null>(null)
+  const [faqState, setFaqState] = useState<{
+    policyId: string
+    items: FaqItem[]
+    officialUrl: string | null
+  } | null>(null)
+  const [evalState, setEvalState] = useState<{
+    policyId: string
+    data: EvaluateResponse
   } | null>(null)
   const [question, setQuestion] = useState('')
   const [answerState, setAnswerState] = useState<{
     policyId: string
     text: string
+    officialUrl?: string | null
   } | null>(null)
   const [isAsking, setIsAsking] = useState(false)
 
@@ -39,25 +61,64 @@ export function PolicyDetailPage() {
     fetchPolicyEasyExplanation(policy.id)
       .then((res) => {
         if (active && res.text) {
-          setEasyExplanationState({ policyId: policy.id, text: res.text })
+          setEasyExplanationState({
+            policyId: policy.id,
+            text: res.text,
+            source: res.source,
+            disclaimer: res.disclaimer,
+          })
         }
       })
       .catch(() => {
         // fallback to matched reason / summary
       })
 
+    fetchPolicyFaq(policy.id)
+      .then((res) => {
+        if (active) {
+          setFaqState({
+            policyId: policy.id,
+            items: res.items,
+            officialUrl: res.official_url,
+          })
+        }
+      })
+      .catch(() => {
+        // ignore faq load error
+      })
+
+    evaluatePolicyById(policy.id, profile)
+      .then((data) => {
+        if (active) {
+          setEvalState({ policyId: policy.id, data })
+        }
+      })
+      .catch(() => {
+        // fallback to existing matched item
+      })
+
     return () => {
       active = false
     }
-  }, [matchSource, policy.id])
+  }, [matchSource, policy.id, profile])
 
   const easyExplanation =
-    easyExplanationState?.policyId === policy.id ? easyExplanationState.text : null
-  const answer = answerState?.policyId === policy.id ? answerState.text : null
+    easyExplanationState?.policyId === policy.id ? easyExplanationState : null
+  const faqItems = faqState?.policyId === policy.id ? faqState.items : []
+  const evaluation = evalState?.policyId === policy.id ? evalState.data : null
+  const answer = answerState?.policyId === policy.id ? answerState : null
+
+  const isClosed = isClosedReference(selectedMatchedPolicy) || evaluation?.reference_only === true
+  const activeBenefitCalc = evaluation?.benefit_calc ?? benefit_calc
+  const activeNeedsCheck =
+    evaluation && evaluation.needs_check_reasons.length > 0
+      ? evaluation.needs_check_reasons
+      : needs_check_reasons
+  const activeHousingCost = evaluation?.housing_cost ?? selectedMatchedPolicy.housing_cost ?? null
 
   const limitDisplay =
-    benefit_calc.total_amount !== null
-      ? `${benefit_calc.is_maximum ? '최대 ' : ''}${formatManWon(benefit_calc.total_amount)}`
+    activeBenefitCalc.total_amount !== null
+      ? `${activeBenefitCalc.is_maximum ? '최대 ' : ''}${formatManWon(activeBenefitCalc.total_amount)}`
       : policy.benefit_amount
 
   const buildLocalAnswer = (trimmed: string) => {
@@ -88,7 +149,11 @@ export function PolicyDetailPage() {
     setIsAsking(true)
     try {
       const res = await askPolicyQuestion(policy.id, trimmed)
-      setAnswerState({ policyId: policy.id, text: res.answer })
+      setAnswerState({
+        policyId: policy.id,
+        text: res.answer,
+        officialUrl: res.official_url,
+      })
     } catch {
       setAnswerState({ policyId: policy.id, text: buildLocalAnswer(trimmed) })
     } finally {
@@ -96,14 +161,25 @@ export function PolicyDetailPage() {
     }
   }
 
-  const portalUrl = policy.notice_url ?? policy.apply_url
+  const portalUrl =
+    answer?.officialUrl ??
+    (faqState?.policyId === policy.id ? faqState.officialUrl : null) ??
+    policy.notice_url ??
+    policy.apply_url
   const portalLabel =
     policy.id === 'seoul-rent-2026' ? '서울주거포털 공고 확인' : `${policy.region} 공식 공고 확인`
   const explanationText =
-    easyExplanation ||
+    easyExplanation?.text ||
     reason ||
     policy.summary ||
     '월세가 60만 원을 넘으면 보증금에 연 4.5%를 곱해 12로 나눈 금액을 월세에 더해요. 만 원 미만은 버리고 90만 원 이하인지 확인해요.'
+
+  const lastPeriodText =
+    selectedMatchedPolicy.last_apply_start || selectedMatchedPolicy.last_apply_end
+      ? `${selectedMatchedPolicy.last_apply_start ?? ''} ~ ${selectedMatchedPolicy.last_apply_end ?? ''}`
+      : policy.apply_start || policy.apply_end
+        ? `${policy.apply_start ?? ''} ~ ${policy.apply_end ?? ''}`
+        : null
 
   return (
     <section className={styles.page}>
@@ -114,6 +190,7 @@ export function PolicyDetailPage() {
           <span className={styles.iconBox}>
             <Home size={22} />
           </span>
+          {isClosed && <Badge tone="neutral">모집 마감 · 지난 공고 참고</Badge>}
         </div>
 
         <h1 className={styles.title}>{policy.name}</h1>
@@ -122,12 +199,27 @@ export function PolicyDetailPage() {
           {policy.source === 'test' ? ' · 테스트 데이터' : ' · 공고 기준'}
         </p>
 
+        {isClosed && (
+          <div className={styles.closedNotice}>
+            <strong>모집이 마감된 정책이에요 (다음 모집 대비 참고)</strong>
+            <p>
+              {selectedMatchedPolicy.reference_note ??
+                evaluation?.notice ??
+                '지난 공고 기준으로 비교한 결과이며, 다음 모집 일정과 조건은 달라질 수 있어요.'}
+            </p>
+            {lastPeriodText && <p>지난 모집 기간: {lastPeriodText}</p>}
+          </div>
+        )}
+
         <div className={styles.aiBox}>
           <div className={styles.aiHeader}>
             <Sparkles size={16} />
-            <span>AI 쉬운 설명</span>
+            <span>{easyExplanation?.source === 'template' ? '쉬운 정책 요약' : 'AI 쉬운 설명'}</span>
           </div>
           <p className={styles.aiBody}>{explanationText}</p>
+          {easyExplanation?.disclaimer && (
+            <p className={styles.aiDisclaimer}>{easyExplanation.disclaimer}</p>
+          )}
         </div>
 
         <div className={styles.limitRow}>
@@ -135,11 +227,41 @@ export function PolicyDetailPage() {
           <span className={styles.limitValue}>{limitDisplay}</span>
         </div>
 
-        {needs_check_reasons.length > 0 && (
-          <div className={styles.checkNotice}>{needs_check_reasons.join(' · ')}</div>
+        {activeHousingCost && activeHousingCost.meets !== null && (
+          <div className={styles.checkNotice}>
+            주거비 기준: {activeHousingCost.meets ? '충족 (최종 자격은 공고 확인)' : '기준 초과'}
+            {activeHousingCost.converted_rent !== null
+              ? ` · 환산월세 약 ${formatManWon(activeHousingCost.converted_rent)}`
+              : ''}
+          </div>
         )}
 
-        {answer && <div className={styles.qaAnswer}>{answer}</div>}
+        {activeNeedsCheck.length > 0 && (
+          <div className={styles.checkNotice}>{activeNeedsCheck.join(' · ')}</div>
+        )}
+
+        {faqItems.length > 0 && (
+          <div className={styles.faqRow} aria-label="자주 묻는 질문">
+            {faqItems.slice(0, 4).map((faq) => (
+              <button
+                key={faq.id}
+                type="button"
+                className={styles.faqChip}
+                onClick={() =>
+                  setAnswerState({
+                    policyId: policy.id,
+                    text: faq.answer,
+                    officialUrl: faqState?.officialUrl,
+                  })
+                }
+              >
+                {faq.question}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {answer && <div className={styles.qaAnswer}>{answer.text}</div>}
 
         <form className={styles.qaBox} onSubmit={handleAsk}>
           <div className={styles.qaInputShell}>

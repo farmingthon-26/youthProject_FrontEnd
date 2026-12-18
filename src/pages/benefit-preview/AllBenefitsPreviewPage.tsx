@@ -11,6 +11,7 @@ export function AllBenefitsPreviewPage() {
   const {
     profile,
     matchResult,
+    matchSource,
     setActiveConditionCategory,
     selectPolicy,
     navigate,
@@ -18,9 +19,24 @@ export function AllBenefitsPreviewPage() {
   } = useAppState()
 
   const summary = matchResult.benefit_summary
-  const potentialTotal = summary.potential.period_total
-  const displayHeadlineAmount =
-    potentialTotal !== null && potentialTotal > 0 ? formatManWon(potentialTotal) : '345만 원'
+  const potential = summary.potential
+  const potentialTotal = potential.period_total
+  const coverage = summary.coverage
+
+  let displayHeadlineAmount: string
+  if (potentialTotal !== null && potentialTotal > 0) {
+    displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potentialTotal)}`
+  } else if (potential.monthly_sum > 0) {
+    displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}월 ${formatManWon(potential.monthly_sum)}`
+  } else if (potential.one_time_sum > 0) {
+    displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.one_time_sum)}`
+  } else if (matchSource === 'fallback') {
+    displayHeadlineAmount = '345만 원'
+  } else if (coverage?.status === 'unconfirmed') {
+    displayHeadlineAmount = '공고 확인 필요'
+  } else {
+    displayHeadlineAmount = '0원'
+  }
 
   const [selectedCardId, setSelectedCardId] = useState(FEATURED_CARD_NEWS[0].id)
   const selectedCard =
@@ -39,10 +55,7 @@ export function AllBenefitsPreviewPage() {
 
       <div className={styles.content}>
         <p className={styles.leadMuted}>후보 혜택을 모두 합하면</p>
-        <h1 className={styles.bigAmount}>
-          {summary.includes_maximum_amounts ? '최대 ' : ''}
-          {displayHeadlineAmount}
-        </h1>
+        <h1 className={styles.bigAmount}>{displayHeadlineAmount}</h1>
         <p className={styles.metaLine}>
           만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>

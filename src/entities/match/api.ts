@@ -2,6 +2,7 @@ import { SHOWCASE_SEOUL_RENT_POLICY, type Policy, type PolicyCategory } from '@/
 import {
   EXTRA_TOPIC_OPTIONS,
   getApiCategoriesForTopics,
+  getDistrictCode,
   getInterestOption,
   type EducationLevel,
   type UserProfile,
@@ -10,6 +11,9 @@ import { apiRequest } from '@/shared/api'
 import type {
   EducationBasic,
   EnrollmentStatus,
+  EvaluateResponse,
+  FormOptionsResponse,
+  HousingSimResponse,
   MatchRequest,
   MatchResponse,
   MatchedPolicy,
@@ -294,7 +298,11 @@ function mapEnrollmentStatus(
 
 export function buildRecommendRequestFromProfile(
   profile: UserProfile,
-  options: { includeExtras?: boolean } = {},
+  options: {
+    includeExtras?: boolean
+    forceHousingAmounts?: boolean
+    attributeKeys?: string[]
+  } = {},
 ): RecommendRequest {
   const includeExtras = options.includeExtras ?? true
   const educationBasic = EDUCATION_BASIC_MAP[profile.education]
@@ -314,10 +322,13 @@ export function buildRecommendRequestFromProfile(
     }
   }
 
+  const districtCode = getDistrictCode(profile.sido, profile.sigungu)
+
   const req: RecommendRequest = {
     age: profile.age,
     region: profile.sido,
     district: profile.sigungu || undefined,
+    district_code: districtCode,
     interests,
     education_basic: educationBasic,
     explain: false,
@@ -325,7 +336,16 @@ export function buildRecommendRequestFromProfile(
     offset: 0,
   }
 
+  const others: Record<string, string> = {}
+  if (educationBasic === 'other') {
+    const eduNote = profile.educationOtherNote.trim().slice(0, 50)
+    if (eduNote) {
+      others.education_basic = eduNote
+    }
+  }
+
   if (!includeExtras) {
+    if (Object.keys(others).length > 0) req.others = others
     return req
   }
 
@@ -335,8 +355,8 @@ export function buildRecommendRequestFromProfile(
   }
 
   const answers: Record<string, string[]> = {}
-  const others: Record<string, string> = {}
   const amounts: Record<string, number> = {}
+  const attributes: Record<string, 'yes' | 'no' | 'unknown'> = {}
 
   const { extras } = profile
 
@@ -350,7 +370,11 @@ export function buildRecommendRequestFromProfile(
     answers.housing_situation = [housingMap[extras.housingType]]
   }
 
-  if (extras.topics.includes('housing')) {
+  if (extras.isHomeless) {
+    answers.housing_extra = ['homeless']
+  }
+
+  if (extras.topics.includes('housing') && (extras.housingCostTouched || options.forceHousingAmounts)) {
     const depositWon = Math.max(0, Math.round(profile.conditions.housing.depositMan * 10_000))
     const rentWon = Math.max(0, Math.round(profile.conditions.housing.monthlyRentMan * 10_000))
 
@@ -368,6 +392,8 @@ export function buildRecommendRequestFromProfile(
     req.work_state = 'parttime'
   } else if (extras.workType === 'fulltime') {
     req.work_state = 'employed'
+  } else if (extras.workType === 'freelancer') {
+    req.work_state = 'freelancer'
   } else if (extras.workType === 'other') {
     answers.work_state = ['other']
     const note = extras.workTypeNote.trim().slice(0, 50)
@@ -384,6 +410,15 @@ export function buildRecommendRequestFromProfile(
       unknown: 'unknown',
     } as const
     answers.monthly_income = [incomeMap[extras.incomeBracket]]
+  }
+
+  if (extras.welfareNeed) {
+    const targetKeys =
+      options.attributeKeys && options.attributeKeys.length > 0 ? options.attributeKeys : ['sme']
+    const val = extras.welfareNeed === 'applicable' ? 'yes' : 'unknown'
+    for (const key of targetKeys) {
+      attributes[key] = val
+    }
   }
 
   if (extras.startupStatus) {
@@ -407,6 +442,7 @@ export function buildRecommendRequestFromProfile(
   if (Object.keys(answers).length > 0) req.answers = answers
   if (Object.keys(others).length > 0) req.others = others
   if (Object.keys(amounts).length > 0) req.amounts = amounts
+  if (Object.keys(attributes).length > 0) req.attributes = attributes
 
   return req
 }
@@ -420,6 +456,7 @@ function previewToMatchResponse(preview: PreviewResponse): MatchResponse {
     explain_error: null,
     notice: preview.notice,
     follow_ups: preview.follow_ups,
+    unresolved_inputs: preview.unresolved_inputs,
     contains_test_data: preview.contains_test_data,
     data_notice: preview.data_notice,
     profile_resolved: preview.profile_resolved,
@@ -436,11 +473,46 @@ function recommendToMatchResponse(recommend: RecommendResponse): MatchResponse {
     explain_error: recommend.explain_error,
     notice: recommend.notice,
     closed_reference: recommend.closed_reference,
+    unresolved_inputs: recommend.unresolved_inputs,
     contains_test_data: recommend.contains_test_data,
     data_notice: recommend.data_notice,
     profile_resolved: recommend.profile_resolved,
     remaining_unknown: recommend.remaining_unknown,
   }
+}
+
+export async function fetchFormOptions(): Promise<FormOptionsResponse> {
+  return apiRequest<FormOptionsResponse>('/api/form-options')
+}
+
+export async function simulateHousingCost(
+  profile: UserProfile,
+  options: { depositWon?: number; rentWon?: number; policyIds?: string[] } = {},
+): Promise<HousingSimResponse> {
+  const req = buildRecommendRequestFromProfile(profile, {
+    includeExtras: true,
+    forceHousingAmounts: true,
+  })
+  return apiRequest<HousingSimResponse>('/api/simulate/housing', {
+    method: 'POST',
+    body: JSON.stringify({
+      profile: req,
+      ...(options.depositWon !== undefined ? { deposit: options.depositWon } : {}),
+      ...(options.rentWon !== undefined ? { rent: options.rentWon } : {}),
+      ...(options.policyIds ? { policy_ids: options.policyIds } : {}),
+    }),
+  })
+}
+
+export async function evaluatePolicyById(
+  policyId: string,
+  profile: UserProfile,
+): Promise<EvaluateResponse> {
+  const req = buildRecommendRequestFromProfile(profile, { includeExtras: true })
+  return apiRequest<EvaluateResponse>(`/api/policies/${encodeURIComponent(policyId)}/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify(req),
+  })
 }
 
 export async function requestPolicyPreview(
@@ -468,8 +540,12 @@ export async function requestPolicyPreview(
 
 export async function requestPolicyRecommend(
   profile: UserProfile,
+  options: { attributeKeys?: string[] } = {},
 ): Promise<{ data: MatchResponse; source: 'api' | 'fallback' }> {
-  const req = buildRecommendRequestFromProfile(profile, { includeExtras: true })
+  const req = buildRecommendRequestFromProfile(profile, {
+    includeExtras: true,
+    attributeKeys: options.attributeKeys,
+  })
   try {
     const recommend = await apiRequest<RecommendResponse>('/api/recommend', {
       method: 'POST',

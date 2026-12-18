@@ -1,17 +1,36 @@
 import { useAppState } from '@/features/app-flow'
+import { formatManWon } from '@/shared/lib'
 import { Badge, Button, Mascot } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './BenefitPreview.module.css'
 
 export function HousingPreviewPage() {
-  const { profile, matchResult, setActiveConditionCategory, navigate, goBack } = useAppState()
+  const { profile, matchResult, matchSource, setActiveConditionCategory, navigate, goBack } =
+    useAppState()
 
   const handleCheckConditions = () => {
     setActiveConditionCategory('housing')
     navigate('extra-conditions')
   }
 
-  const coverageMessage = matchResult.benefit_summary.coverage?.message
+  const summary = matchResult.benefit_summary
+  const potential = summary.potential
+  const coverage = summary.coverage
+
+  let headlineAmount: string
+  if (potential.period_total !== null && potential.period_total > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.period_total)}`
+  } else if (potential.monthly_sum > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}월 ${formatManWon(potential.monthly_sum)}`
+  } else if (potential.one_time_sum > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.one_time_sum)}`
+  } else if (matchSource === 'fallback') {
+    headlineAmount = '240만 원'
+  } else if (coverage?.status === 'unconfirmed') {
+    headlineAmount = '공고 확인 필요'
+  } else {
+    headlineAmount = '0원'
+  }
 
   return (
     <section className={styles.page}>
@@ -22,11 +41,39 @@ export function HousingPreviewPage() {
           <Badge tone="primary">주거</Badge>
         </div>
 
-        <p className={styles.lead}>조건이 맞으면 최대</p>
-        <h1 className={styles.bigAmount}>240만 원</h1>
+        <p className={styles.lead}>조건이 맞으면</p>
+        <h1 className={styles.bigAmount}>{headlineAmount}</h1>
         <p className={styles.metaLine}>
           만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
+
+        <div className={styles.summaryStrip} aria-label="지원금 합산 요약">
+          <div className={styles.summaryRow}>
+            <span>확정 월 지급 / 1회 지급</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(summary.confirmed.monthly_sum)} · 1회{' '}
+              {formatManWon(summary.confirmed.one_time_sum)}
+            </span>
+          </div>
+          <div className={styles.summaryRow}>
+            <span>추가 확인 포함 예상(월 / 1회)</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(potential.monthly_sum)} · 1회{' '}
+              {formatManWon(potential.one_time_sum)}
+            </span>
+          </div>
+          {potential.period_total === null && (
+            <div className={styles.summaryRow}>
+              <span>전체 기간 총액</span>
+              <span className={styles.summaryVal}>산정 불가</span>
+            </div>
+          )}
+          {coverage?.message && (
+            <div className={styles.summaryRow}>
+              <span>{coverage.message}</span>
+            </div>
+          )}
+        </div>
 
         <div className={styles.bannerCard}>
           <div className={styles.bannerText}>
@@ -47,10 +94,10 @@ export function HousingPreviewPage() {
         </div>
 
         <div className={styles.noteBlock}>
-          <p className={styles.noteStrong}>서울시 청년월세지원 기준 · 월 20만 원 × 12개월</p>
-          <p className={styles.noteSub}>
-            {coverageMessage ?? '사업별 상한이며 실제 지급액은 달라질 수 있어요.'}
+          <p className={styles.noteStrong}>
+            {matchResult.data_notice ?? '상위 추천 주거 정책 기준 예상 지원금'}
           </p>
+          <p className={styles.noteSub}>{summary.notice}</p>
         </div>
       </div>
 

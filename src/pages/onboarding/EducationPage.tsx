@@ -72,6 +72,18 @@ export function EducationPage() {
             )
           })}
         </div>
+
+        {profile.education === '기타' && (
+          <input
+            type="text"
+            className={styles.otherInput}
+            placeholder="대학원 재학 등 세부 학력을 입력해 주세요 (선택)"
+            maxLength={50}
+            value={profile.educationOtherNote}
+            onChange={(e) => updateProfile({ educationOtherNote: e.target.value })}
+            aria-label="기타 학력 직접 입력"
+          />
+        )}
       </div>
 
       <div className={styles.footer}>
