@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { MatchResponse, MatchedPolicy } from '@/entities/match'
+import type { FormOptionsResponse, MatchResponse, MatchedPolicy } from '@/entities/match'
 import type { Policy, SimCategory } from '@/entities/policy'
 import type { CategoryConditions, ExtraConditions, InterestKey, UserProfile } from '@/entities/user-profile'
 import type { ScreenId } from './model'
@@ -9,6 +9,7 @@ export interface AppContextValue {
   navigate: (next: ScreenId) => void
   goBack: () => void
   resetAll: () => void
+  formOptions: FormOptionsResponse | null
   profile: UserProfile
   updateProfile: (patch: Partial<UserProfile>) => void
   updateCategoryCondition: <K extends keyof CategoryConditions>(
