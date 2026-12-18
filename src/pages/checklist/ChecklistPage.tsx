@@ -70,8 +70,8 @@ export function ChecklistPage() {
       </div>
 
       <div className={styles.footer}>
-        <Button fullWidth onClick={() => navigate('home')}>
-          마치기
+        <Button fullWidth onClick={() => navigate('future-benefits')}>
+          미래 혜택 보기
         </Button>
       </div>
     </section>

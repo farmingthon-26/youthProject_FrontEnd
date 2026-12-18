@@ -14,6 +14,7 @@ export type ScreenId =
   | 'extra-conditions'
   | 'policy-detail'
   | 'checklist'
+  | 'future-benefits'
 
 export interface ScreenMeta {
   key: string
@@ -37,6 +38,7 @@ export const SCREEN_CATALOG: ScreenMeta[] = [
   { key: 'extra-conditions', id: 'extra-conditions', label: '07 나의 추가 조건' },
   { key: 'policy-detail', id: 'policy-detail', label: '08 정책 상세' },
   { key: 'checklist', id: 'checklist', label: '09 준비 체크리스트' },
+  { key: 'future-benefits', id: 'future-benefits', label: '10 미래 혜택 추천' },
 ]
 
 export function findCatalogKey(screen: ScreenId, category: CategoryKey): string {
