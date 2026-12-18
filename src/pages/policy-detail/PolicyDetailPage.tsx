@@ -1,6 +1,5 @@
 import {
   ArrowUp,
-  Bookmark,
   ChevronRight,
   Code2,
   ExternalLink,
@@ -17,16 +16,9 @@ import { StepHeader } from '@/widgets/step-header'
 import styles from './PolicyDetailPage.module.css'
 
 export function PolicyDetailPage() {
-  const {
-    selectedMatchedPolicy,
-    isPolicySaved,
-    toggleSavePolicy,
-    navigate,
-    goBack,
-  } = useAppState()
+  const { selectedMatchedPolicy, navigate, goBack } = useAppState()
 
   const { policy, reason, benefit_calc, needs_check_reasons } = selectedMatchedPolicy
-  const saved = isPolicySaved(policy.id)
 
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState<string | null>(null)
@@ -73,14 +65,6 @@ export function PolicyDetailPage() {
           <span className={styles.iconBox}>
             <Home size={22} />
           </span>
-          <button
-            type="button"
-            className={cn(styles.bookmarkBtn, saved && styles.bookmarkActive)}
-            onClick={() => toggleSavePolicy(policy.id)}
-            aria-label={saved ? '혜택 저장 해제' : '혜택 저장'}
-          >
-            <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} />
-          </button>
         </div>
 
         <h1 className={styles.title}>{policy.name}</h1>

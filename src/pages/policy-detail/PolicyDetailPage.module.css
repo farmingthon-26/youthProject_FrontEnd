@@ -30,24 +30,6 @@
   justify-content: center;
 }
 
-.bookmarkBtn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-primary);
-}
-
-.bookmarkBtn:hover {
-  background-color: var(--color-bg-surface);
-}
-
-.bookmarkActive {
-  color: var(--color-primary);
-}
-
 .title {
   font-size: 24px;
   font-weight: 800;

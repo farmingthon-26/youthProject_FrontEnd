@@ -11,8 +11,6 @@ export function ChecklistPage() {
     getChecklistItems,
     checkedIndicesByPolicy,
     toggleChecklistItem,
-    isPolicySaved,
-    toggleSavePolicy,
     navigate,
     goBack,
   } = useAppState()
@@ -21,13 +19,6 @@ export function ChecklistPage() {
   const items = getChecklistItems(policy)
   const checkedIndices = checkedIndicesByPolicy[policy.id] ?? []
   const progressPercent = items.length > 0 ? Math.round((checkedIndices.length / items.length) * 100) : 0
-
-  const handleSaveAndFinish = () => {
-    if (!isPolicySaved(policy.id)) {
-      toggleSavePolicy(policy.id)
-    }
-    navigate('saved')
-  }
 
   return (
     <section className={styles.page}>
@@ -79,8 +70,8 @@ export function ChecklistPage() {
       </div>
 
       <div className={styles.footer}>
-        <Button fullWidth onClick={handleSaveAndFinish}>
-          혜택 저장하고 마치기
+        <Button fullWidth onClick={() => navigate('home')}>
+          마치기
         </Button>
       </div>
     </section>
