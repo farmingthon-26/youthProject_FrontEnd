@@ -6,6 +6,7 @@ import {
 } from '@/pages/benefit-preview'
 import { ChecklistPage } from '@/pages/checklist'
 import { ExtraConditionsPage } from '@/pages/extra-conditions'
+import { FutureBenefitsPage } from '@/pages/future-benefits'
 import { HomePage } from '@/pages/home'
 import { AgePage, EducationPage, InterestPage, RegionPage } from '@/pages/onboarding'
 import { PolicyDetailPage } from '@/pages/policy-detail'
@@ -38,6 +39,8 @@ function ScreenRouter() {
         return <PolicyDetailPage />
       case 'checklist':
         return <ChecklistPage />
+      case 'future-benefits':
+        return <FutureBenefitsPage />
     }
   }
 
