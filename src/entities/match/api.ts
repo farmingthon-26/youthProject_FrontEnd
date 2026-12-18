@@ -1,6 +1,22 @@
-import { SHOWCASE_SEOUL_RENT_POLICY, type Policy } from '@/entities/policy'
+import { SHOWCASE_SEOUL_RENT_POLICY, type Policy, type PolicyCategory } from '@/entities/policy'
+import {
+  EXTRA_TOPIC_OPTIONS,
+  getApiCategoriesForTopics,
+  getInterestOption,
+  type EducationLevel,
+  type UserProfile,
+} from '@/entities/user-profile'
 import { apiRequest } from '@/shared/api'
-import type { MatchRequest, MatchResponse, MatchedPolicy } from './model'
+import type {
+  EducationBasic,
+  EnrollmentStatus,
+  MatchRequest,
+  MatchResponse,
+  MatchedPolicy,
+  PreviewResponse,
+  RecommendRequest,
+  RecommendResponse,
+} from './model'
 
 const FALLBACK_POLICIES: Policy[] = [
   SHOWCASE_SEOUL_RENT_POLICY,
@@ -241,5 +257,234 @@ export async function requestPolicyMatch(
     return { data, source: 'api' }
   } catch {
     return { data: buildFallbackMatchResponse(req), source: 'fallback' }
+  }
+}
+
+const EDUCATION_BASIC_MAP: Record<EducationLevel, EducationBasic> = {
+  '고졸 이하': 'high_or_below',
+  '대학교 재학': 'univ_enrolled',
+  '대학교 졸업': 'univ_graduated',
+  기타: 'other',
+}
+
+const ALLOWED_ENROLLMENT_BY_BASIC: Record<EducationBasic, EnrollmentStatus[]> = {
+  high_or_below: ['재학', '졸업예정', '졸업', '중퇴'],
+  univ_enrolled: ['재학', '휴학', '졸업예정'],
+  univ_graduated: ['졸업'],
+  other: ['재학', '휴학', '졸업예정', '수료', '졸업', '중퇴'],
+}
+
+function mapEnrollmentStatus(
+  profile: UserProfile,
+  educationBasic: EducationBasic,
+): EnrollmentStatus | undefined {
+  const { studyStatus, graduation } = profile.extras
+  let mapped: EnrollmentStatus | undefined
+
+  if (studyStatus === 'enrolled') mapped = '재학'
+  else if (studyStatus === 'leave') mapped = '휴학'
+  else if (studyStatus === 'graduated') mapped = '졸업'
+  else if (graduation === 'enrolled') mapped = '재학'
+  else if (graduation === 'expected') mapped = '졸업예정'
+  else if (graduation === 'graduated') mapped = '졸업'
+
+  if (!mapped) return undefined
+  return ALLOWED_ENROLLMENT_BY_BASIC[educationBasic].includes(mapped) ? mapped : undefined
+}
+
+export function buildRecommendRequestFromProfile(
+  profile: UserProfile,
+  options: { includeExtras?: boolean } = {},
+): RecommendRequest {
+  const includeExtras = options.includeExtras ?? true
+  const educationBasic = EDUCATION_BASIC_MAP[profile.education]
+
+  let interests: PolicyCategory[]
+  if (!includeExtras) {
+    interests = getInterestOption(profile.interest).apiCategories
+  } else if (
+    profile.extras.topics.length === 0 ||
+    profile.extras.topics.length === EXTRA_TOPIC_OPTIONS.length
+  ) {
+    interests = []
+  } else {
+    interests = getApiCategoriesForTopics(profile.extras.topics)
+    if (profile.interest === 'startup' && !interests.includes('참여기반')) {
+      interests = [...interests, '참여기반']
+    }
+  }
+
+  const req: RecommendRequest = {
+    age: profile.age,
+    region: profile.sido,
+    district: profile.sigungu || undefined,
+    interests,
+    education_basic: educationBasic,
+    explain: false,
+    limit: 10,
+    offset: 0,
+  }
+
+  if (!includeExtras) {
+    return req
+  }
+
+  const enrollmentStatus = mapEnrollmentStatus(profile, educationBasic)
+  if (enrollmentStatus) {
+    req.enrollment_status = enrollmentStatus
+  }
+
+  const answers: Record<string, string[]> = {}
+  const others: Record<string, string> = {}
+  const amounts: Record<string, number> = {}
+
+  const { extras } = profile
+
+  if (extras.housingType) {
+    const housingMap = {
+      independent_plan: 'independent_plan',
+      monthly: 'monthly_rent',
+      jeonse: 'jeonse',
+      family: 'with_family',
+    } as const
+    answers.housing_situation = [housingMap[extras.housingType]]
+  }
+
+  if (extras.topics.includes('housing')) {
+    const depositWon = Math.max(0, Math.round(profile.conditions.housing.depositMan * 10_000))
+    const rentWon = Math.max(0, Math.round(profile.conditions.housing.monthlyRentMan * 10_000))
+
+    if (extras.housingType !== 'family') {
+      amounts.housing_deposit = depositWon
+    }
+    if (extras.housingType !== 'family' && extras.housingType !== 'jeonse') {
+      amounts.housing_rent = rentWon
+    }
+  }
+
+  if (extras.workType === 'none') {
+    req.work_state = 'unemployed'
+  } else if (extras.workType === 'parttime') {
+    req.work_state = 'parttime'
+  } else if (extras.workType === 'fulltime') {
+    req.work_state = 'employed'
+  } else if (extras.workType === 'other') {
+    answers.work_state = ['other']
+    const note = extras.workTypeNote.trim().slice(0, 50)
+    if (note) {
+      others.work_state = note
+    }
+  }
+
+  if (extras.incomeBracket) {
+    const incomeMap = {
+      under_100: 'lt100',
+      '100_to_200': '100_200',
+      over_200: 'gte200',
+      unknown: 'unknown',
+    } as const
+    answers.monthly_income = [incomeMap[extras.incomeBracket]]
+  }
+
+  if (extras.startupStatus) {
+    const startupMap = {
+      preparing: 'prospective',
+      running: 'operating',
+      closed: 'closed',
+    } as const
+    answers.startup_status = [startupMap[extras.startupStatus]]
+
+    if (extras.startupStatus !== 'preparing' && extras.startupPeriod) {
+      const periodMap = {
+        under_1y: 'lt1',
+        '1_to_3y': '1_3',
+        over_3y: 'gte3',
+      } as const
+      answers.business_age = [periodMap[extras.startupPeriod]]
+    }
+  }
+
+  if (Object.keys(answers).length > 0) req.answers = answers
+  if (Object.keys(others).length > 0) req.others = others
+  if (Object.keys(amounts).length > 0) req.amounts = amounts
+
+  return req
+}
+
+function previewToMatchResponse(preview: PreviewResponse): MatchResponse {
+  return {
+    total: preview.total_candidates,
+    items: preview.highlights,
+    benefit_summary: preview.benefit_preview,
+    explain_status: 'disabled',
+    explain_error: null,
+    notice: preview.notice,
+    follow_ups: preview.follow_ups,
+    contains_test_data: preview.contains_test_data,
+    data_notice: preview.data_notice,
+    profile_resolved: preview.profile_resolved,
+    remaining_unknown: preview.remaining_unknown,
+  }
+}
+
+function recommendToMatchResponse(recommend: RecommendResponse): MatchResponse {
+  return {
+    total: recommend.total,
+    items: recommend.items,
+    benefit_summary: recommend.benefit_summary,
+    explain_status: recommend.explain_status,
+    explain_error: recommend.explain_error,
+    notice: recommend.notice,
+    closed_reference: recommend.closed_reference,
+    contains_test_data: recommend.contains_test_data,
+    data_notice: recommend.data_notice,
+    profile_resolved: recommend.profile_resolved,
+    remaining_unknown: recommend.remaining_unknown,
+  }
+}
+
+export async function requestPolicyPreview(
+  profile: UserProfile,
+): Promise<{ data: MatchResponse; source: 'api' | 'fallback' }> {
+  const req = buildRecommendRequestFromProfile(profile, { includeExtras: false })
+  try {
+    const preview = await apiRequest<PreviewResponse>('/api/preview', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    })
+    return { data: previewToMatchResponse(preview), source: 'api' }
+  } catch {
+    return {
+      data: buildFallbackMatchResponse({
+        age: profile.age,
+        region: profile.sido,
+        status: profile.status,
+        interests: req.interests,
+      }),
+      source: 'fallback',
+    }
+  }
+}
+
+export async function requestPolicyRecommend(
+  profile: UserProfile,
+): Promise<{ data: MatchResponse; source: 'api' | 'fallback' }> {
+  const req = buildRecommendRequestFromProfile(profile, { includeExtras: true })
+  try {
+    const recommend = await apiRequest<RecommendResponse>('/api/recommend', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    })
+    return { data: recommendToMatchResponse(recommend), source: 'api' }
+  } catch {
+    return {
+      data: buildFallbackMatchResponse({
+        age: profile.age,
+        region: profile.sido,
+        status: profile.status,
+        interests: req.interests,
+      }),
+      source: 'fallback',
+    }
   }
 }

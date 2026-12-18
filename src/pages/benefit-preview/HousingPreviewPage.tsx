@@ -1,16 +1,17 @@
-import { getStatusLabel } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
 import { Badge, Button, Mascot } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './BenefitPreview.module.css'
 
 export function HousingPreviewPage() {
-  const { profile, setActiveConditionCategory, navigate, goBack } = useAppState()
+  const { profile, matchResult, setActiveConditionCategory, navigate, goBack } = useAppState()
 
   const handleCheckConditions = () => {
     setActiveConditionCategory('housing')
-    navigate('condition-step-0')
+    navigate('extra-conditions')
   }
+
+  const coverageMessage = matchResult.benefit_summary.coverage?.message
 
   return (
     <section className={styles.page}>
@@ -24,7 +25,7 @@ export function HousingPreviewPage() {
         <p className={styles.lead}>조건이 맞으면 최대</p>
         <h1 className={styles.bigAmount}>240만 원</h1>
         <p className={styles.metaLine}>
-          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {getStatusLabel(profile.status)}
+          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
 
         <div className={styles.bannerCard}>
@@ -47,7 +48,9 @@ export function HousingPreviewPage() {
 
         <div className={styles.noteBlock}>
           <p className={styles.noteStrong}>서울시 청년월세지원 기준 · 월 20만 원 × 12개월</p>
-          <p className={styles.noteSub}>사업별 상한이며 실제 지급액은 달라질 수 있어요.</p>
+          <p className={styles.noteSub}>
+            {coverageMessage ?? '사업별 상한이며 실제 지급액은 달라질 수 있어요.'}
+          </p>
         </div>
       </div>
 

@@ -53,6 +53,45 @@ export interface CategoryConditions {
   startup: StartupCondition
 }
 
+export type ExtraTopic = 'housing' | 'job' | 'education' | 'finance' | 'welfare' | 'startup'
+
+export interface ExtraTopicOption {
+  key: ExtraTopic
+  label: string
+  apiCategory: PolicyCategory
+}
+
+export const EXTRA_TOPIC_OPTIONS: ExtraTopicOption[] = [
+  { key: 'housing', label: '주거', apiCategory: '주거' },
+  { key: 'job', label: '일자리', apiCategory: '일자리' },
+  { key: 'education', label: '교육', apiCategory: '교육' },
+  { key: 'finance', label: '금융', apiCategory: '금융' },
+  { key: 'welfare', label: '복지문화', apiCategory: '복지문화' },
+  { key: 'startup', label: '창업', apiCategory: '창업' },
+]
+
+export type HousingType = 'independent_plan' | 'monthly' | 'jeonse' | 'family'
+export type GraduationStatus = 'enrolled' | 'expected' | 'graduated' | 'other'
+export type WorkType = 'none' | 'parttime' | 'fulltime' | 'other'
+export type StudyStatus = 'enrolled' | 'leave' | 'graduated' | 'other'
+export type IncomeBracket = 'under_100' | '100_to_200' | 'over_200' | 'unknown'
+export type WelfareNeed = 'applicable' | 'unknown'
+export type StartupStatus = 'preparing' | 'running' | 'closed'
+export type StartupPeriod = 'under_1y' | '1_to_3y' | 'over_3y'
+
+export interface ExtraConditions {
+  topics: ExtraTopic[]
+  housingType: HousingType | null
+  graduation: GraduationStatus | null
+  workType: WorkType | null
+  workTypeNote: string
+  studyStatus: StudyStatus | null
+  incomeBracket: IncomeBracket | null
+  welfareNeed: WelfareNeed | null
+  startupStatus: StartupStatus | null
+  startupPeriod: StartupPeriod | null
+}
+
 export interface UserProfile {
   interest: InterestKey
   birthDate: string
@@ -62,6 +101,39 @@ export interface UserProfile {
   status: UserStatusValue
   education: EducationLevel
   conditions: CategoryConditions
+  extras: ExtraConditions
+}
+
+export function topicsForInterest(interest: InterestKey): ExtraTopic[] {
+  switch (interest) {
+    case 'all':
+      return EXTRA_TOPIC_OPTIONS.map((item) => item.key)
+    case 'finance':
+      return ['finance', 'welfare']
+    default:
+      return [interest]
+  }
+}
+
+export function createDefaultExtras(interest: InterestKey): ExtraConditions {
+  return {
+    topics: topicsForInterest(interest),
+    housingType: null,
+    graduation: null,
+    workType: null,
+    workTypeNote: '',
+    studyStatus: null,
+    incomeBracket: null,
+    welfareNeed: null,
+    startupStatus: null,
+    startupPeriod: null,
+  }
+}
+
+export function getApiCategoriesForTopics(topics: ExtraTopic[]): PolicyCategory[] {
+  return EXTRA_TOPIC_OPTIONS.filter((item) => topics.includes(item.key)).map(
+    (item) => item.apiCategory,
+  )
 }
 
 export interface InterestOption {
@@ -73,10 +145,10 @@ export interface InterestOption {
 
 export const INTEREST_OPTIONS: InterestOption[] = [
   { key: 'housing', label: '주거', apiCategories: ['주거'], tintVar: 'housing' },
-  { key: 'job', label: '일자리', apiCategories: ['일자리'], tintVar: 'job' },
+  { key: 'job', label: '일자리', apiCategories: ['일자리', '창업'], tintVar: 'job' },
   { key: 'education', label: '교육·직업훈련', apiCategories: ['교육'], tintVar: 'edu' },
   { key: 'finance', label: '금융·복지·문화', apiCategories: ['금융', '복지문화'], tintVar: 'finance' },
-  { key: 'startup', label: '참여·기반', apiCategories: ['창업'], tintVar: 'startup' },
+  { key: 'startup', label: '참여·기반', apiCategories: ['참여기반', '창업'], tintVar: 'startup' },
   { key: 'all', label: '전체 보기', apiCategories: [], tintVar: 'all' },
 ]
 
@@ -152,6 +224,7 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
       requestedFundMan: 800,
     },
   },
+  extras: createDefaultExtras('housing'),
 }
 
 export function getInterestOption(key: InterestKey): InterestOption {

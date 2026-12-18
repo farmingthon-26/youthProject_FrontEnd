@@ -1,5 +1,12 @@
 import { apiRequest } from '@/shared/api'
-import type { Policy, PolicyCategory, PolicyListResponse } from './model'
+import type {
+  AskResponse,
+  EasyExplanationResponse,
+  FaqResponse,
+  Policy,
+  PolicyCategory,
+  PolicyListResponse,
+} from './model'
 
 export interface PolicyListQuery {
   q?: string
@@ -25,4 +32,26 @@ export async function fetchPolicies(query: PolicyListQuery = {}): Promise<Policy
 
 export async function fetchPolicyById(policyId: string): Promise<Policy> {
   return apiRequest<Policy>(`/api/policies/${encodeURIComponent(policyId)}`)
+}
+
+export async function fetchPolicyEasyExplanation(
+  policyId: string,
+): Promise<EasyExplanationResponse> {
+  return apiRequest<EasyExplanationResponse>(
+    `/api/policies/${encodeURIComponent(policyId)}/easy-explanation`,
+  )
+}
+
+export async function fetchPolicyFaq(policyId: string): Promise<FaqResponse> {
+  return apiRequest<FaqResponse>(`/api/policies/${encodeURIComponent(policyId)}/faq`)
+}
+
+export async function askPolicyQuestion(
+  policyId: string,
+  question: string,
+): Promise<AskResponse> {
+  return apiRequest<AskResponse>(`/api/policies/${encodeURIComponent(policyId)}/ask`, {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  })
 }

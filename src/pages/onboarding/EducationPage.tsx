@@ -20,17 +20,23 @@ const ICON_BY_EDUCATION: Record<EducationLevel, typeof GraduationCap> = {
   기타: Sparkles,
 }
 
-export function StatusPage() {
-  const { profile, updateProfile, runPolicyMatch, isMatching, navigate, goBack } = useAppState()
+export function EducationPage() {
+  const { profile, updateProfile, runPolicyPreview, isMatching, navigate, goBack } = useAppState()
 
   const handleConfirm = async () => {
-    await runPolicyMatch()
-    navigate('condition-step-1')
+    await runPolicyPreview()
+    if (profile.interest === 'housing') {
+      navigate('preview-housing')
+    } else if (profile.interest === 'all') {
+      navigate('preview-all')
+    } else {
+      navigate('preview-category')
+    }
   }
 
   return (
     <section className={styles.page}>
-      <StepHeader title="추가 조건" onBack={goBack} totalSteps={6} currentStep={4} />
+      <StepHeader title="기본 정보" onBack={goBack} totalSteps={4} currentStep={4} />
 
       <div className={styles.content}>
         <h1 className={styles.title}>
@@ -70,7 +76,7 @@ export function StatusPage() {
 
       <div className={styles.footer}>
         <Button fullWidth onClick={handleConfirm} disabled={isMatching}>
-          {isMatching ? '혜택을 계산하고 있어요...' : '다음'}
+          {isMatching ? '혜택을 계산하고 있어요...' : '예상 혜택 확인하기'}
         </Button>
       </div>
     </section>
