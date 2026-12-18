@@ -30,7 +30,7 @@ export function AllBenefitsPreviewPage() {
   const handleContinue = () => {
     selectPolicy(selectedCard.policyId)
     setActiveConditionCategory(selectedCard.categoryKey)
-    navigate('condition-step-0')
+    navigate('extra-conditions')
   }
 
   return (

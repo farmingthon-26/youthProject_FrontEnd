@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { MatchResponse, MatchedPolicy } from '@/entities/match'
 import type { Policy, SimCategory } from '@/entities/policy'
-import type { CategoryConditions, InterestKey, UserProfile } from '@/entities/user-profile'
+import type { CategoryConditions, ExtraConditions, InterestKey, UserProfile } from '@/entities/user-profile'
 import type { ScreenId } from './model'
 
 export interface AppContextValue {
@@ -22,9 +22,7 @@ export interface AppContextValue {
   selectedPolicyId: string
   selectedMatchedPolicy: MatchedPolicy
   selectPolicy: (policyId: string) => void
-  savedPolicyIds: string[]
-  isPolicySaved: (policyId: string) => boolean
-  toggleSavePolicy: (policyId: string) => void
+  updateExtras: (patch: Partial<ExtraConditions>) => void
   getChecklistItems: (policy: Policy) => string[]
   checkedIndicesByPolicy: Record<string, number[]>
   toggleChecklistItem: (policyId: string, index: number) => void
