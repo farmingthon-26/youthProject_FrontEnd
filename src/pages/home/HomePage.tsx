@@ -1,26 +1,15 @@
-import { ArrowRight, Bookmark } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useAppState } from '@/features/app-flow'
 import { BrandLogo, Button, Mascot } from '@/shared/ui'
 import styles from './HomePage.module.css'
 
 export function HomePage() {
-  const { navigate, savedPolicyIds } = useAppState()
+  const { navigate } = useAppState()
 
   return (
     <section className={styles.page}>
       <header className={styles.topBar}>
         <BrandLogo />
-        <button
-          type="button"
-          className={styles.bookmarkBtn}
-          onClick={() => navigate('saved')}
-          aria-label="저장한 혜택 보기"
-        >
-          <Bookmark size={21} />
-          {savedPolicyIds.length > 0 && (
-            <span className={styles.bookmarkDot}>{savedPolicyIds.length}</span>
-          )}
-        </button>
       </header>
 
       <div className={styles.hero}>

@@ -21,14 +21,16 @@ import {
 import {
   DEFAULT_USER_PROFILE,
   getInterestOption,
+  getApiCategoriesForTopics,
+  topicsForInterest,
   type CategoryConditions,
+  type ExtraConditions,
   type InterestKey,
   type UserProfile,
 } from '@/entities/user-profile'
 import { AppContext, type AppContextValue } from './context'
 import type { ScreenId } from './model'
 
-const STORAGE_BOOKMARKS_KEY = 'youth26_saved_policy_ids'
 const STORAGE_CHECKLIST_KEY = 'youth26_checklist_state'
 
 function loadJsonStorage<T>(key: string, fallback: T): T {
@@ -59,23 +61,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isMatching, setIsMatching] = useState(false)
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>(SHOWCASE_SEOUL_RENT_POLICY.id)
 
-  const [savedPolicyIds, setSavedPolicyIds] = useState<string[]>(() =>
-    loadJsonStorage<string[]>(STORAGE_BOOKMARKS_KEY, []),
-  )
   const [checkedIndicesByPolicy, setCheckedIndicesByPolicy] = useState<Record<string, number[]>>(
     () =>
       loadJsonStorage<Record<string, number[]>>(STORAGE_CHECKLIST_KEY, {
         [SHOWCASE_SEOUL_RENT_POLICY.id]: [0, 1],
       }),
   )
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(savedPolicyIds))
-    } catch {
-      // ignore storage errors
-    }
-  }, [savedPolicyIds])
 
   useEffect(() => {
     try {
@@ -96,16 +87,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
-    setProfile((prev) => ({ ...prev, ...patch }))
+    setProfile((prev) => {
+      const next = { ...prev, ...patch }
+      if (patch.interest && patch.interest !== prev.interest) {
+        next.extras = { ...prev.extras, topics: topicsForInterest(patch.interest) }
+      }
+      return next
+    })
     if (patch.interest && patch.interest !== 'all') {
       setActiveConditionCategory(patch.interest)
     }
   }, [])
 
+  const updateExtras = useCallback((patch: Partial<ExtraConditions>) => {
+    setProfile((prev) => ({ ...prev, extras: { ...prev.extras, ...patch } }))
+  }, [])
+
   const jumpTo = useCallback((next: ScreenId, category?: Exclude<InterestKey, 'all'>) => {
     if (category) {
       setActiveConditionCategory(category)
-      setProfile((prev) => (prev.interest === 'all' ? prev : { ...prev, interest: category }))
+      setProfile((prev) =>
+        prev.interest === 'all'
+          ? prev
+          : {
+              ...prev,
+              interest: category,
+              extras: { ...prev.extras, topics: topicsForInterest(category) },
+            },
+      )
     }
     setHistory((prev) => (prev[prev.length - 1] === next ? prev : [...prev, next]))
   }, [])
@@ -140,23 +149,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const runPolicyMatch = useCallback(
     async (overrideProfile?: UserProfile) => {
       const target = overrideProfile ?? profile
-      const option = getInterestOption(target.interest)
+      const interests = getApiCategoriesForTopics(target.extras.topics)
       setIsMatching(true)
       try {
         const res = await requestPolicyMatch({
           age: target.age,
           region: target.sido,
           status: target.status,
-          interests: option.apiCategories,
+          interests,
           explain: true,
         })
         setMatchResult(res.data)
         setMatchSource(res.source)
         if (res.data.items.length > 0) {
           const preferred =
-            target.interest === 'housing'
-              ? res.data.items.find((item) => item.policy.category === '주거') ?? res.data.items[0]
-              : res.data.items[0]
+            res.data.items.find((item) => interests.includes(item.policy.category)) ??
+            res.data.items[0]
           setSelectedPolicyId(preferred.policy.id)
         }
         return res.data
@@ -184,17 +192,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const selectPolicy = useCallback((policyId: string) => {
     setSelectedPolicyId(policyId)
-  }, [])
-
-  const isPolicySaved = useCallback(
-    (policyId: string) => savedPolicyIds.includes(policyId),
-    [savedPolicyIds],
-  )
-
-  const toggleSavePolicy = useCallback((policyId: string) => {
-    setSavedPolicyIds((prev) =>
-      prev.includes(policyId) ? prev.filter((id) => id !== policyId) : [...prev, policyId],
-    )
   }, [])
 
   const getChecklistItems = useCallback((policy: Policy) => {
@@ -240,9 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       selectedPolicyId,
       selectedMatchedPolicy,
       selectPolicy,
-      savedPolicyIds,
-      isPolicySaved,
-      toggleSavePolicy,
+      updateExtras,
       getChecklistItems,
       checkedIndicesByPolicy,
       toggleChecklistItem,
@@ -266,9 +261,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       selectedPolicyId,
       selectedMatchedPolicy,
       selectPolicy,
-      savedPolicyIds,
-      isPolicySaved,
-      toggleSavePolicy,
+      updateExtras,
       getChecklistItems,
       checkedIndicesByPolicy,
       toggleChecklistItem,

@@ -72,7 +72,7 @@ export function CategoryPreviewPage() {
       categoryItems.find((item) => item.policy.category === sim.primaryPolicyCategory) ??
       categoryItems[0]
     selectPolicy(primary ? primary.policy.id : sim.fallbackPolicyId)
-    navigate('condition-step-0')
+    navigate('extra-conditions')
   }
 
   return (
