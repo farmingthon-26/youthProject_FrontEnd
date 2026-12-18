@@ -24,13 +24,14 @@ src/
 - 각 슬라이스는 `index.ts`로 공개 API만 export합니다.
 
 ## 3. 화면 흐름 규칙
-- 순서: `홈 → 관심 분야 → 나이 → 거주지 → 혜택 미리보기 → 추가 조건 0단계(현재 상태) → 추가 조건 1단계 → 판정 → 시뮬레이션 → 정책 상세 → 체크리스트`
-- 미리보기와 판정/시뮬레이션은 관심 분야(`interests`)에 따라 분기합니다.
-  - 주거: `preview-housing`, `condition-step-2`, `housing-result`, `rent-simulation`
-  - 일자리·교육·금융·창업: `preview-category`, `category-result`, `category-simulation` (현재 분야는 `activeConditionCategory`)
-  - 전체 보기: 카드 뉴스에서 고른 분야로 이어지며 하단 버튼이 선택을 따라갑니다.
+- 순서: `홈 → 관심 분야 → 나이 → 거주지 → 학력 → 분야별 예상 혜택 → 나의 추가 조건 → 정책 상세 → 체크리스트(마치기 → 홈)`
+- 예상 혜택 미리보기는 관심 분야(`interest`)에 따라 분기합니다.
+  - 주거: `preview-housing`
+  - 일자리·교육·금융·창업: `preview-category` (현재 분야는 `activeConditionCategory`)
+  - 전체 보기: `preview-all` (카드 뉴스에서 분야 선택)
+- 모든 미리보기의 하단 버튼은 `extra-conditions`(나의 추가 조건)로 이동합니다. 질문은 선택한 분야(`profile.extras.topics`)만 표시하며 모두 선택 사항입니다.
+- 저장(북마크) 기능은 없습니다.
 - 화면을 추가하면 `features/app-flow/model.ts`의 `ScreenId`와 `SCREEN_CATALOG`, `app/App.tsx`의 라우터를 함께 갱신합니다.
-- 주거 외 분야의 판정 규칙·금액은 가상 예시이며 `entities/policy/category-rules.ts`에 모읍니다.
 
 ## 4. 백엔드 API 연동 규칙
 - 기본 프록시: Vite `/api` -> `http://localhost:8000` (`VITE_API_BASE_URL`이 있으면 우선)
