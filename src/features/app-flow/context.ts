@@ -1,0 +1,43 @@
+import { createContext, useContext } from 'react'
+import type { MatchResponse, MatchedPolicy } from '@/entities/match'
+import type { Policy } from '@/entities/policy'
+import type { CategoryConditions, InterestKey, UserProfile } from '@/entities/user-profile'
+import type { ScreenId } from './model'
+
+export interface AppContextValue {
+  screen: ScreenId
+  navigate: (next: ScreenId) => void
+  goBack: () => void
+  resetAll: () => void
+  profile: UserProfile
+  updateProfile: (patch: Partial<UserProfile>) => void
+  updateCategoryCondition: <K extends keyof CategoryConditions>(
+    category: K,
+    patch: Partial<CategoryConditions[K]>,
+  ) => void
+  matchResult: MatchResponse
+  matchSource: 'api' | 'fallback'
+  isMatching: boolean
+  runPolicyMatch: (overrideProfile?: UserProfile) => Promise<MatchResponse>
+  selectedPolicyId: string
+  selectedMatchedPolicy: MatchedPolicy
+  selectPolicy: (policyId: string) => void
+  savedPolicyIds: string[]
+  isPolicySaved: (policyId: string) => boolean
+  toggleSavePolicy: (policyId: string) => void
+  getChecklistItems: (policy: Policy) => string[]
+  checkedIndicesByPolicy: Record<string, number[]>
+  toggleChecklistItem: (policyId: string, index: number) => void
+  activeConditionCategory: Exclude<InterestKey, 'all'>
+  setActiveConditionCategory: (cat: Exclude<InterestKey, 'all'>) => void
+}
+
+export const AppContext = createContext<AppContextValue | null>(null)
+
+export function useAppState(): AppContextValue {
+  const ctx = useContext(AppContext)
+  if (!ctx) {
+    throw new Error('useAppState must be used within AppProvider')
+  }
+  return ctx
+}

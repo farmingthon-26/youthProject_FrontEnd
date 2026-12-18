@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -25,6 +23,7 @@ import {
   type InterestKey,
   type UserProfile,
 } from '@/entities/user-profile'
+import { AppContext, type AppContextValue } from './context'
 import type { ScreenId } from './model'
 
 const STORAGE_BOOKMARKS_KEY = 'youth26_saved_policy_ids'
@@ -39,36 +38,6 @@ function loadJsonStorage<T>(key: string, fallback: T): T {
     return fallback
   }
 }
-
-export interface AppContextValue {
-  screen: ScreenId
-  navigate: (next: ScreenId) => void
-  goBack: () => void
-  resetAll: () => void
-  profile: UserProfile
-  updateProfile: (patch: Partial<UserProfile>) => void
-  updateCategoryCondition: <K extends keyof CategoryConditions>(
-    category: K,
-    patch: Partial<CategoryConditions[K]>,
-  ) => void
-  matchResult: MatchResponse
-  matchSource: 'api' | 'fallback'
-  isMatching: boolean
-  runPolicyMatch: (overrideProfile?: UserProfile) => Promise<MatchResponse>
-  selectedPolicyId: string
-  selectedMatchedPolicy: MatchedPolicy
-  selectPolicy: (policyId: string) => void
-  savedPolicyIds: string[]
-  isPolicySaved: (policyId: string) => boolean
-  toggleSavePolicy: (policyId: string) => void
-  getChecklistItems: (policy: Policy) => string[]
-  checkedIndicesByPolicy: Record<string, number[]>
-  toggleChecklistItem: (policyId: string, index: number) => void
-  activeConditionCategory: Exclude<InterestKey, 'all'>
-  setActiveConditionCategory: (cat: Exclude<InterestKey, 'all'>) => void
-}
-
-const AppContext = createContext<AppContextValue | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<ScreenId[]>(['home'])
@@ -288,12 +257,4 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
-}
-
-export function useAppState(): AppContextValue {
-  const ctx = useContext(AppContext)
-  if (!ctx) {
-    throw new Error('useAppState must be used within AppProvider')
-  }
-  return ctx
 }

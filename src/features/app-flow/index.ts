@@ -1,2 +1,3 @@
 export * from './model'
-export { AppProvider, useAppState, type AppContextValue } from './AppProvider'
+export { AppProvider } from './AppProvider'
+export { useAppState, type AppContextValue } from './context'
