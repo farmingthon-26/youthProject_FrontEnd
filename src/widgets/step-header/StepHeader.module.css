@@ -1,0 +1,66 @@
+.header {
+  flex-shrink: 0;
+  background-color: transparent;
+  padding: 10px 20px 8px;
+}
+
+.topRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.side {
+  width: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.sideRight {
+  justify-content: flex-end;
+}
+
+.iconBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  transition: background-color 0.15s ease;
+}
+
+.iconBtn:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+.progressTrack {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.segment {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background-color: #e4eaf3;
+  transition: background-color 0.2s ease;
+}
+
+.segmentActive {
+  background-color: var(--color-primary);
+}
