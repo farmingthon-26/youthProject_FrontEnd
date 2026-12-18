@@ -20,6 +20,12 @@ coverage
 .env.*
 !.env.example
 
+# Deployment (Firebase Hosting)
+.firebase/
+.firebaserc
+firebase.json
+.github/workflows/firebase-hosting-*.yml
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
