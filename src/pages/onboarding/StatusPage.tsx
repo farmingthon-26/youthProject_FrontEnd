@@ -1,24 +1,22 @@
 import {
-  Briefcase,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   GraduationCap,
-  Rocket,
-  Search,
+  School,
   Sparkles,
 } from 'lucide-react'
-import { STATUS_OPTIONS, type UserStatusValue } from '@/entities/user-profile'
+import { EDUCATION_OPTIONS, type EducationLevel } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
 import { cn } from '@/shared/lib'
 import { Button } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './Onboarding.module.css'
 
-const ICON_BY_STATUS: Record<UserStatusValue, typeof GraduationCap> = {
-  학생: GraduationCap,
-  취업준비: Search,
-  재직: Briefcase,
-  창업준비: Rocket,
+const ICON_BY_EDUCATION: Record<EducationLevel, typeof GraduationCap> = {
+  '고졸 이하': School,
+  '대학교 재학': BookOpen,
+  '대학교 졸업': GraduationCap,
   기타: Sparkles,
 }
 
@@ -36,16 +34,16 @@ export function StatusPage() {
 
       <div className={styles.content}>
         <h1 className={styles.title}>
-          지금 어떤 상황에
+          현재 학력은
           <br />
-          가장 가까운가요?
+          어떻게 되나요?
         </h1>
-        <p className={styles.subtitle}>현재 상태에 맞춰 혜택을 정리할게요.</p>
+        <p className={styles.subtitle}>학력에 맞는 혜택을 찾아드릴게요.</p>
 
-        <div className={styles.optionList} role="radiogroup" aria-label="현재 상태 선택">
-          {STATUS_OPTIONS.map((item) => {
-            const Icon = ICON_BY_STATUS[item.value]
-            const isSelected = profile.status === item.value
+        <div className={styles.optionList} role="radiogroup" aria-label="현재 학력 선택">
+          {EDUCATION_OPTIONS.map((item) => {
+            const Icon = ICON_BY_EDUCATION[item.value]
+            const isSelected = profile.education === item.value
             return (
               <button
                 key={item.value}
@@ -53,7 +51,7 @@ export function StatusPage() {
                 role="radio"
                 aria-checked={isSelected}
                 className={cn(styles.optionRow, isSelected && styles.optionRowSelected)}
-                onClick={() => updateProfile({ status: item.value })}
+                onClick={() => updateProfile({ education: item.value })}
               >
                 <span className={styles.optionLeft}>
                   <Icon size={20} className={styles.optionIcon} />

@@ -10,6 +10,8 @@ export type InterestKey =
 
 export type UserStatusValue = '학생' | '취업준비' | '재직' | '창업준비' | '기타'
 
+export type EducationLevel = '고졸 이하' | '대학교 재학' | '대학교 졸업' | '기타'
+
 export type LivingSituation = 'preparing' | 'renting' | 'with_family'
 
 export interface HousingCondition {
@@ -58,6 +60,7 @@ export interface UserProfile {
   sido: string
   sigungu: string
   status: UserStatusValue
+  education: EducationLevel
   conditions: CategoryConditions
 }
 
@@ -91,6 +94,18 @@ export const STATUS_OPTIONS: StatusOption[] = [
   { value: '기타', label: '기타 상황이에요', shortLabel: '기타' },
 ]
 
+export interface EducationOption {
+  value: EducationLevel
+  label: string
+}
+
+export const EDUCATION_OPTIONS: EducationOption[] = [
+  { value: '고졸 이하', label: '고졸 이하' },
+  { value: '대학교 재학', label: '대학교 재학' },
+  { value: '대학교 졸업', label: '대학교 졸업' },
+  { value: '기타', label: '기타' },
+]
+
 export const REGION_MAP: Record<string, string[]> = {
   서울: ['강서구', '마포구', '강남구', '관악구', '서대문구', '성동구', '송파구', '영등포구'],
   경기: ['수원시', '성남시', '용인시', '고양시', '부천시', '화성시'],
@@ -108,6 +123,7 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   sido: '서울',
   sigungu: '강서구',
   status: '학생',
+  education: '대학교 재학',
   conditions: {
     housing: {
       livingSituation: 'preparing',
