@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FEATURED_CARD_NEWS } from '@/entities/policy'
-import { getInterestOption, getStatusLabel } from '@/entities/user-profile'
+import { getInterestOption } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
 import { cn, formatManWon } from '@/shared/lib'
 import { Button } from '@/shared/ui'
@@ -44,7 +44,7 @@ export function AllBenefitsPreviewPage() {
           {displayHeadlineAmount}
         </h1>
         <p className={styles.metaLine}>
-          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {getStatusLabel(profile.status)}
+          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
 
         <div className={styles.summaryStrip} aria-label="지원금 합산 요약">
@@ -66,6 +66,11 @@ export function AllBenefitsPreviewPage() {
             <div className={styles.summaryRow}>
               <span>전체 기간 총액</span>
               <span className={styles.summaryVal}>산정 불가</span>
+            </div>
+          )}
+          {summary.coverage?.message && (
+            <div className={styles.summaryRow}>
+              <span>{summary.coverage.message}</span>
             </div>
           )}
         </div>

@@ -21,10 +21,10 @@ const ICON_BY_EDUCATION: Record<EducationLevel, typeof GraduationCap> = {
 }
 
 export function EducationPage() {
-  const { profile, updateProfile, runPolicyMatch, isMatching, navigate, goBack } = useAppState()
+  const { profile, updateProfile, runPolicyPreview, isMatching, navigate, goBack } = useAppState()
 
   const handleConfirm = async () => {
-    await runPolicyMatch()
+    await runPolicyPreview()
     if (profile.interest === 'housing') {
       navigate('preview-housing')
     } else if (profile.interest === 'all') {

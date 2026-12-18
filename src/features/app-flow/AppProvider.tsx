@@ -7,7 +7,8 @@ import {
 } from 'react'
 import {
   buildFallbackMatchResponse,
-  requestPolicyMatch,
+  requestPolicyPreview,
+  requestPolicyRecommend,
   type MatchResponse,
   type MatchedPolicy,
 } from '@/entities/match'
@@ -146,19 +147,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  const runPolicyMatch = useCallback(
+  const runPolicyPreview = useCallback(
     async (overrideProfile?: UserProfile) => {
       const target = overrideProfile ?? profile
-      const interests = getApiCategoriesForTopics(target.extras.topics)
+      const interests = getInterestOption(target.interest).apiCategories
       setIsMatching(true)
       try {
-        const res = await requestPolicyMatch({
-          age: target.age,
-          region: target.sido,
-          status: target.status,
-          interests,
-          explain: true,
-        })
+        const res = await requestPolicyPreview(target)
         setMatchResult(res.data)
         setMatchSource(res.source)
         if (res.data.items.length > 0) {
@@ -166,6 +161,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
             res.data.items.find((item) => interests.includes(item.policy.category)) ??
             res.data.items[0]
           setSelectedPolicyId(preferred.policy.id)
+        }
+        return res.data
+      } finally {
+        setIsMatching(false)
+      }
+    },
+    [profile],
+  )
+
+  const runPolicyMatch = useCallback(
+    async (overrideProfile?: UserProfile) => {
+      const target = overrideProfile ?? profile
+      const interests = getApiCategoriesForTopics(target.extras.topics)
+      setIsMatching(true)
+      try {
+        const res = await requestPolicyRecommend(target)
+        setMatchResult(res.data)
+        setMatchSource(res.source)
+        if (res.data.items.length > 0) {
+          const preferred =
+            res.data.items.find((item) => interests.includes(item.policy.category)) ??
+            res.data.items[0]
+          setSelectedPolicyId(preferred.policy.id)
+        } else if (res.data.closed_reference && res.data.closed_reference.length > 0) {
+          setSelectedPolicyId(res.data.closed_reference[0].policy.id)
         }
         return res.data
       } finally {
@@ -195,6 +215,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const getChecklistItems = useCallback((policy: Policy) => {
+    if (policy.documents && policy.documents.items.length > 0) {
+      return policy.documents.items
+    }
     return CHECKLIST_BY_CATEGORY[policy.category] ?? CHECKLIST_BY_CATEGORY.주거
   }, [])
 
@@ -209,9 +232,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const selectedMatchedPolicy = useMemo<MatchedPolicy>(() => {
-    const found = matchResult.items.find((item) => item.policy.id === selectedPolicyId)
+    const found =
+      matchResult.items.find((item) => item.policy.id === selectedPolicyId) ??
+      matchResult.closed_reference?.find((item) => item.policy.id === selectedPolicyId)
     if (found) return found
     if (matchResult.items[0]) return matchResult.items[0]
+    if (matchResult.closed_reference?.[0]) return matchResult.closed_reference[0]
     const fallback = buildFallbackMatchResponse({
       age: profile.age,
       region: profile.sido,
@@ -219,7 +245,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       interests: [],
     })
     return fallback.items[0]
-  }, [matchResult.items, profile.age, profile.sido, profile.status, selectedPolicyId])
+  }, [
+    matchResult.closed_reference,
+    matchResult.items,
+    profile.age,
+    profile.sido,
+    profile.status,
+    selectedPolicyId,
+  ])
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -233,6 +266,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       matchResult,
       matchSource,
       isMatching,
+      runPolicyPreview,
       runPolicyMatch,
       selectedPolicyId,
       selectedMatchedPolicy,
@@ -257,6 +291,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       matchResult,
       matchSource,
       isMatching,
+      runPolicyPreview,
       runPolicyMatch,
       selectedPolicyId,
       selectedMatchedPolicy,
