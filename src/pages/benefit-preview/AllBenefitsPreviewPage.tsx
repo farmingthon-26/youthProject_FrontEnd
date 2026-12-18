@@ -1,0 +1,115 @@
+import { FEATURED_CARD_NEWS } from '@/entities/policy'
+import { getStatusLabel } from '@/entities/user-profile'
+import { useAppState } from '@/features/app-flow'
+import { formatManWon } from '@/shared/lib'
+import { Button } from '@/shared/ui'
+import { StepHeader } from '@/widgets/step-header'
+import styles from './BenefitPreview.module.css'
+
+export function AllBenefitsPreviewPage() {
+  const {
+    profile,
+    matchResult,
+    setActiveConditionCategory,
+    selectPolicy,
+    navigate,
+    goBack,
+  } = useAppState()
+
+  const summary = matchResult.benefit_summary
+  const potentialTotal = summary.potential.period_total
+  const displayHeadlineAmount =
+    potentialTotal !== null && potentialTotal > 0 ? formatManWon(potentialTotal) : '345만 원'
+
+  const handleOpenHousing = () => {
+    setActiveConditionCategory('housing')
+    navigate('condition-step-1')
+  }
+
+  const handleCardNewsClick = (policyId: string, categoryKey: 'housing' | 'job' | 'education' | 'finance' | 'startup') => {
+    selectPolicy(policyId)
+    if (categoryKey === 'housing') {
+      setActiveConditionCategory('housing')
+      navigate('condition-step-1')
+    } else {
+      navigate('policy-detail')
+    }
+  }
+
+  return (
+    <section className={styles.page}>
+      <StepHeader title="전체 혜택" onBack={goBack} />
+
+      <div className={styles.content}>
+        <p className={styles.leadMuted}>후보 혜택을 모두 합하면</p>
+        <h1 className={styles.bigAmount}>
+          {summary.includes_maximum_amounts ? '최대 ' : ''}
+          {displayHeadlineAmount}
+        </h1>
+        <p className={styles.metaLine}>
+          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {getStatusLabel(profile.status)}
+        </p>
+
+        <div className={styles.summaryStrip} aria-label="지원금 합산 요약">
+          <div className={styles.summaryRow}>
+            <span>확정 월 지급 / 1회 지급</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(summary.confirmed.monthly_sum)} · 1회{' '}
+              {formatManWon(summary.confirmed.one_time_sum)}
+            </span>
+          </div>
+          <div className={styles.summaryRow}>
+            <span>추가 확인 포함 예상(월 / 1회)</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(summary.potential.monthly_sum)} · 1회{' '}
+              {formatManWon(summary.potential.one_time_sum)}
+            </span>
+          </div>
+          {summary.potential.period_total === null && (
+            <div className={styles.summaryRow}>
+              <span>전체 기간 총액</span>
+              <span className={styles.summaryVal}>산정 불가</span>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.sectionTitle}>핵심만 담은 혜택 카드 뉴스</h2>
+          <button
+            type="button"
+            className={styles.textBtn}
+            onClick={() => navigate('policy-detail')}
+          >
+            전체 보기
+          </button>
+        </div>
+
+        <div className={styles.carousel}>
+          {FEATURED_CARD_NEWS.map((card) => (
+            <button
+              key={card.id}
+              type="button"
+              className={styles.newsCard}
+              onClick={() => handleCardNewsClick(card.policyId, card.categoryKey)}
+            >
+              <div className={styles.newsTop}>
+                <span>{card.number}</span>
+                <span>{card.slides}</span>
+              </div>
+              <p className={styles.newsTitle}>{card.title}</p>
+              <span className={styles.newsAmount}>{card.highlightAmount}</span>
+            </button>
+          ))}
+        </div>
+
+        <p className={styles.centerHint}>궁금한 분야부터 눌러 보세요.</p>
+      </div>
+
+      <div className={styles.footer}>
+        <Button fullWidth onClick={handleOpenHousing}>
+          주거 조건부터 확인하기
+        </Button>
+      </div>
+    </section>
+  )
+}
