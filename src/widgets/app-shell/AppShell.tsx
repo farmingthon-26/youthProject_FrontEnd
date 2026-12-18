@@ -1,16 +1,22 @@
-import { BatteryFull, ChevronDown, Signal, Wifi } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { SCREEN_CATALOG, type ScreenId } from '@/features/app-flow'
+import {
+  findCatalogKey,
+  SCREEN_CATALOG,
+  type CategoryKey,
+  type ScreenId,
+} from '@/features/app-flow'
 import styles from './AppShell.module.css'
 
 interface AppShellProps {
   screen: ScreenId
-  onSelectScreen: (next: ScreenId) => void
+  category: CategoryKey
+  onSelectScreen: (next: ScreenId, category?: CategoryKey) => void
   onReset: () => void
   children: ReactNode
 }
 
-export function AppShell({ screen, onSelectScreen, onReset, children }: AppShellProps) {
+export function AppShell({ screen, category, onSelectScreen, onReset, children }: AppShellProps) {
   return (
     <div className={styles.viewport}>
       <aside className={styles.desktopAside} aria-label="26청춘 데스크톱 안내 패널">
@@ -32,11 +38,14 @@ export function AppShell({ screen, onSelectScreen, onReset, children }: AppShell
             <select
               id="desktop-screen-jump"
               className={styles.select}
-              value={screen}
-              onChange={(e) => onSelectScreen(e.target.value as ScreenId)}
+              value={findCatalogKey(screen, category)}
+              onChange={(e) => {
+                const target = SCREEN_CATALOG.find((item) => item.key === e.target.value)
+                if (target) onSelectScreen(target.id, target.category)
+              }}
             >
               {SCREEN_CATALOG.map((item) => (
-                <option key={item.id} value={item.id}>
+                <option key={item.key} value={item.key}>
                   {item.label}
                 </option>
               ))}
@@ -58,20 +67,7 @@ export function AppShell({ screen, onSelectScreen, onReset, children }: AppShell
 
       <main className={styles.phoneStage}>
         <div className={styles.phoneFrame}>
-          <div className={styles.statusBar} aria-hidden="true">
-            <span>9:41</span>
-            <span className={styles.statusIcons}>
-              <Signal size={14} />
-              <Wifi size={14} />
-              <BatteryFull size={16} />
-            </span>
-          </div>
-
           <div className={styles.screenBody}>{children}</div>
-
-          <div className={styles.homeIndicator} aria-hidden="true">
-            <span className={styles.homeBar} />
-          </div>
         </div>
       </main>
     </div>

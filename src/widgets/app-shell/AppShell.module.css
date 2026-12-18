@@ -23,20 +23,12 @@
   flex-direction: column;
 }
 
-.statusBar {
-  display: none;
-}
-
 .screenBody {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-}
-
-.homeIndicator {
-  display: none;
 }
 
 /* Desktop Layout (>= 1024px) matching desktop layout.png */
@@ -167,35 +159,4 @@
     position: relative;
   }
 
-  .statusBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 26px 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--color-text-primary);
-    flex-shrink: 0;
-  }
-
-  .statusIcons {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .homeIndicator {
-    display: flex;
-    justify-content: center;
-    padding: 8px 0 10px;
-    background-color: var(--color-bg-page);
-    flex-shrink: 0;
-  }
-
-  .homeBar {
-    width: 124px;
-    height: 4px;
-    border-radius: 999px;
-    background-color: #161d2b;
-  }
 }
