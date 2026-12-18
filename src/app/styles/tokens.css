@@ -1,0 +1,58 @@
+:root {
+  /* Brand Colors */
+  --color-primary: #2b5ff6;
+  --color-primary-hover: #1f4fe0;
+  --color-primary-soft: #eef3ff;
+  --color-primary-tint: #dce7ff;
+
+  /* Neutrals */
+  --color-bg-desktop: #ecf1f8;
+  --color-bg-page: #ffffff;
+  --color-bg-surface: #f5f7fb;
+  --color-bg-subtle: #f1f4f9;
+  --color-bg-dark: #131c2e;
+  --color-border: #e5eaf2;
+  --color-border-strong: #d3dce9;
+
+  /* Text */
+  --color-text-primary: #141b29;
+  --color-text-secondary: #536075;
+  --color-text-muted: #8492a6;
+  --color-text-inverse: #ffffff;
+
+  /* Semantic */
+  --color-success: #16a34a;
+  --color-success-soft: #e6f7ee;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fde8e8;
+  --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+
+  /* Category Icon Tints */
+  --tint-housing-bg: #e8f0ff;
+  --tint-housing-fg: #2b5ff6;
+  --tint-job-bg: #fff2e5;
+  --tint-job-fg: #d97706;
+  --tint-edu-bg: #e3f8ef;
+  --tint-edu-fg: #0f9f6e;
+  --tint-finance-bg: #f1eaff;
+  --tint-finance-fg: #7c3aed;
+  --tint-startup-bg: #fce9f1;
+  --tint-startup-fg: #db2777;
+  --tint-all-bg: #eef1f6;
+  --tint-all-fg: #374151;
+
+  /* Typography */
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-phone: 0 24px 60px rgba(15, 23, 42, 0.14), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 2px 12px rgba(20, 27, 41, 0.05);
+}
