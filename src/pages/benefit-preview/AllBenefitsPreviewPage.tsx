@@ -24,14 +24,15 @@ export function AllBenefitsPreviewPage() {
   const coverage = summary.coverage
 
   let displayHeadlineAmount: string
-  if (potentialTotal !== null && potentialTotal > 0) {
+  if (matchSource === 'fallback') {
+    // 예시 데이터는 합계가 양수여도 실제 금액으로 보여주지 않습니다.
+    displayHeadlineAmount = '확인 불가'
+  } else if (potentialTotal !== null && potentialTotal > 0) {
     displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potentialTotal)}`
   } else if (potential.monthly_sum > 0) {
     displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}월 ${formatManWon(potential.monthly_sum)}`
   } else if (potential.one_time_sum > 0) {
     displayHeadlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.one_time_sum)}`
-  } else if (matchSource === 'fallback') {
-    displayHeadlineAmount = '345만 원'
   } else if (coverage?.status === 'unconfirmed') {
     displayHeadlineAmount = '공고 확인 필요'
   } else {

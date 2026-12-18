@@ -75,7 +75,7 @@ export type GraduationStatus = 'enrolled' | 'expected' | 'graduated' | 'other'
 export type WorkType = 'none' | 'parttime' | 'fulltime' | 'freelancer' | 'other'
 export type StudyStatus = 'enrolled' | 'leave' | 'graduated' | 'other'
 export type IncomeBracket = 'under_100' | '100_to_200' | 'over_200' | 'unknown'
-export type WelfareNeed = 'applicable' | 'unknown'
+export type AttributeAnswer = 'yes' | 'no' | 'unknown'
 export type StartupStatus = 'preparing' | 'running' | 'closed'
 export type StartupPeriod = 'under_1y' | '1_to_3y' | 'over_3y'
 
@@ -89,7 +89,8 @@ export interface ExtraConditions {
   workTypeNote: string
   studyStatus: StudyStatus | null
   incomeBracket: IncomeBracket | null
-  welfareNeed: WelfareNeed | null
+  /** 실제로 답한 특화 조건만 저장합니다(질문 키 -> 답변). 답하지 않은 키는 없습니다. */
+  attributeAnswers: Record<string, AttributeAnswer>
   startupStatus: StartupStatus | null
   startupPeriod: StartupPeriod | null
 }
@@ -129,7 +130,7 @@ export function createDefaultExtras(interest: InterestKey): ExtraConditions {
     workTypeNote: '',
     studyStatus: null,
     incomeBracket: null,
-    welfareNeed: null,
+    attributeAnswers: {},
     startupStatus: null,
     startupPeriod: null,
   }

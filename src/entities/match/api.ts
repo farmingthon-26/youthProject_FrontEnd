@@ -301,7 +301,6 @@ export function buildRecommendRequestFromProfile(
   options: {
     includeExtras?: boolean
     forceHousingAmounts?: boolean
-    attributeKeys?: string[]
   } = {},
 ): RecommendRequest {
   const includeExtras = options.includeExtras ?? true
@@ -344,6 +343,13 @@ export function buildRecommendRequestFromProfile(
     }
   }
 
+  // 특화 조건: 사용자가 실제로 답한 항목만 모든 요청(preview/recommend/future/simulate)에 동일하게 전송합니다.
+  const attributes: Record<string, 'yes' | 'no' | 'unknown'> = {}
+  for (const [key, val] of Object.entries(profile.extras.attributeAnswers)) {
+    if (val) attributes[key] = val
+  }
+  if (Object.keys(attributes).length > 0) req.attributes = attributes
+
   if (!includeExtras) {
     if (Object.keys(others).length > 0) req.others = others
     return req
@@ -356,8 +362,6 @@ export function buildRecommendRequestFromProfile(
 
   const answers: Record<string, string[]> = {}
   const amounts: Record<string, number> = {}
-  const attributes: Record<string, 'yes' | 'no' | 'unknown'> = {}
-
   const { extras } = profile
 
   if (extras.housingType) {
@@ -412,15 +416,6 @@ export function buildRecommendRequestFromProfile(
     answers.monthly_income = [incomeMap[extras.incomeBracket]]
   }
 
-  if (extras.welfareNeed) {
-    const targetKeys =
-      options.attributeKeys && options.attributeKeys.length > 0 ? options.attributeKeys : ['sme']
-    const val = extras.welfareNeed === 'applicable' ? 'yes' : 'unknown'
-    for (const key of targetKeys) {
-      attributes[key] = val
-    }
-  }
-
   if (extras.startupStatus) {
     const startupMap = {
       preparing: 'prospective',
@@ -442,7 +437,6 @@ export function buildRecommendRequestFromProfile(
   if (Object.keys(answers).length > 0) req.answers = answers
   if (Object.keys(others).length > 0) req.others = others
   if (Object.keys(amounts).length > 0) req.amounts = amounts
-  if (Object.keys(attributes).length > 0) req.attributes = attributes
 
   return req
 }
@@ -540,12 +534,8 @@ export async function requestPolicyPreview(
 
 export async function requestPolicyRecommend(
   profile: UserProfile,
-  options: { attributeKeys?: string[] } = {},
 ): Promise<{ data: MatchResponse; source: 'api' | 'fallback' }> {
-  const req = buildRecommendRequestFromProfile(profile, {
-    includeExtras: true,
-    attributeKeys: options.attributeKeys,
-  })
+  const req = buildRecommendRequestFromProfile(profile, { includeExtras: true })
   try {
     const recommend = await apiRequest<RecommendResponse>('/api/recommend', {
       method: 'POST',

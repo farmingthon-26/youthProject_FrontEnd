@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { simulateHousingCost, type HousingSimResponse } from '@/entities/match'
 import {
   EXTRA_TOPIC_OPTIONS,
+  type AttributeAnswer,
   type ExtraConditions,
   type ExtraTopic,
 } from '@/entities/user-profile'
@@ -74,10 +75,14 @@ const INCOME_BRACKETS = [
   { value: 'unknown', label: '모름' },
 ] as const
 
-const WELFARE_NEEDS = [
-  { value: 'applicable', label: '해당 여부' },
+const ATTRIBUTE_ANSWERS = [
+  { value: 'yes', label: '해당돼요' },
+  { value: 'no', label: '아니에요' },
   { value: 'unknown', label: '모름' },
 ] as const
+
+const DEFAULT_ATTRIBUTE_KEY = 'sme'
+const DEFAULT_ATTRIBUTE_LABEL = '중소기업 재직 등 특화 대상에 해당하나요?'
 
 const STARTUP_STATUSES = [
   { value: 'preparing', label: '준비 중' },
@@ -192,8 +197,18 @@ export function ExtraConditionsPage() {
         ? STUDY_STATUSES.filter((s) => s.value !== 'leave')
         : STUDY_STATUSES
 
+  // follow_ups가 없으면 기본 질문(sme)을 표시합니다. 응답은 실제로 답한 키로만 저장합니다.
   const attributeFollowUp = matchResult.follow_ups?.find((f) => f.kind === 'attribute')
-  const welfareQuestionLabel = attributeFollowUp?.label ?? '중소기업 재직 등 특화 대상에 해당하나요?'
+  const attributeKey = attributeFollowUp?.id ?? DEFAULT_ATTRIBUTE_KEY
+  const attributeQuestionLabel = attributeFollowUp?.label ?? DEFAULT_ATTRIBUTE_LABEL
+  const attributeAnswer = extras.attributeAnswers[attributeKey] ?? null
+
+  const setAttributeAnswer = (next: AttributeAnswer | null) => {
+    const nextAnswers = { ...extras.attributeAnswers }
+    if (next) nextAnswers[attributeKey] = next
+    else delete nextAnswers[attributeKey]
+    updateExtras({ attributeAnswers: nextAnswers })
+  }
 
   const toggleTopic = (topic: ExtraTopic) => {
     const topics = has(topic)
@@ -435,12 +450,12 @@ export function ExtraConditionsPage() {
         {has('welfare') && (
           <div className={styles.section}>
             {renderHeading('welfare')}
-            <p className={styles.question}>{welfareQuestionLabel}</p>
+            <p className={styles.question}>{attributeQuestionLabel}</p>
             <ChipGroup
               label="정책별 필요 조건"
-              options={WELFARE_NEEDS}
-              value={extras.welfareNeed}
-              onChange={set('welfareNeed')}
+              options={ATTRIBUTE_ANSWERS}
+              value={attributeAnswer}
+              onChange={setAttributeAnswer}
             />
           </div>
         )}

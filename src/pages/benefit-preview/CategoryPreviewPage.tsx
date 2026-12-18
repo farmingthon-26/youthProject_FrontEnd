@@ -76,14 +76,15 @@ export function CategoryPreviewPage() {
   const coverage = summary.coverage
 
   let headlineAmount: string
-  if (potential.period_total !== null && potential.period_total > 0) {
+  if (matchSource === 'fallback') {
+    // 예시 데이터는 합계가 양수여도 실제 금액으로 보여주지 않습니다.
+    headlineAmount = '확인 불가'
+  } else if (potential.period_total !== null && potential.period_total > 0) {
     headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.period_total)}`
   } else if (potential.monthly_sum > 0) {
     headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}월 ${formatManWon(potential.monthly_sum)}`
   } else if (potential.one_time_sum > 0) {
     headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.one_time_sum)}`
-  } else if (matchSource === 'fallback') {
-    headlineAmount = copy.fallbackAmount
   } else if (coverage?.status === 'unconfirmed') {
     headlineAmount = '공고 확인 필요'
   } else {
@@ -182,7 +183,11 @@ export function CategoryPreviewPage() {
 
         <div className={styles.noteBlock}>
           <p className={styles.noteStrong}>{copy.note}</p>
-          <p className={styles.noteSub}>사업별 상한이며 실제 지급액은 달라질 수 있어요.</p>
+          <p className={styles.noteSub}>
+            {matchSource === 'fallback'
+              ? '예시 데이터예요. 지원금은 확인 불가로 표시해요.'
+              : '사업별 상한이며 실제 지급액은 달라질 수 있어요.'}
+          </p>
         </div>
       </div>
 

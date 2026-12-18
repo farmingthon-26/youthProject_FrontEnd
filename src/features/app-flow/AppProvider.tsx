@@ -201,12 +201,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (overrideProfile?: UserProfile) => {
       const target = overrideProfile ?? profile
       const interests = getApiCategoriesForTopics(target.extras.topics)
-      const attributeKeys =
-        matchResult.follow_ups?.filter((f) => f.kind === 'attribute').map((f) => f.id) ?? []
       setIsMatching(true)
       try {
-        const res = await requestPolicyRecommend(target, { attributeKeys })
-        setMatchResult(res.data)
+        const res = await requestPolicyRecommend(target)
+        // 추천 응답에는 follow_ups가 없으므로 이전에 표시한 질문 정보를 유지합니다.
+        setMatchResult((prev) => ({
+          ...res.data,
+          follow_ups: res.data.follow_ups ?? prev.follow_ups,
+        }))
         setMatchSource(res.source)
         if (res.data.items.length > 0) {
           const preferred =
@@ -221,7 +223,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsMatching(false)
       }
     },
-    [matchResult.follow_ups, profile],
+    [profile],
   )
 
   const resetAll = useCallback(() => {
@@ -229,6 +231,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setActiveConditionCategory('housing')
     setHistory(['home'])
     setSelectedPolicyId(SHOWCASE_SEOUL_RENT_POLICY.id)
+    setMatchSource('fallback')
     setMatchResult(
       buildFallbackMatchResponse({
         age: DEFAULT_USER_PROFILE.age,

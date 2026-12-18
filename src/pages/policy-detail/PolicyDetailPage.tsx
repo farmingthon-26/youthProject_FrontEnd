@@ -116,8 +116,11 @@ export function PolicyDetailPage() {
       : needs_check_reasons
   const activeHousingCost = evaluation?.housing_cost ?? selectedMatchedPolicy.housing_cost ?? null
 
-  const limitDisplay =
-    activeBenefitCalc.total_amount !== null
+  // 예시 데이터(fallback)는 계산 결과가 있어도 실제 금액처럼 보여주지 않습니다.
+  const isExample = matchSource === 'fallback'
+  const limitDisplay = isExample
+    ? '확인 불가'
+    : activeBenefitCalc.total_amount !== null
       ? `${activeBenefitCalc.is_maximum ? '최대 ' : ''}${formatManWon(activeBenefitCalc.total_amount)}`
       : policy.benefit_amount
 
@@ -132,7 +135,8 @@ export function PolicyDetailPage() {
         ? `추가 확인 조건: ${policy.income_condition}`
         : `${policy.target} 대상으로 운영되며, 별도 소득 제한 안내가 등록되어 있지 않아요.`
     }
-    return `[${policy.name}] 지원 대상은 "${policy.target}"이며, 지급 방식은 "${policy.payment_method}" (${policy.benefit_amount})입니다.`
+    const amountText = matchSource === 'api' ? policy.benefit_amount : '지원금 확인 불가'
+    return `[${policy.name}] 지원 대상은 "${policy.target}"이며, 지급 방식은 "${policy.payment_method}" (${amountText})입니다.`
   }
 
   const handleAsk = async (e: FormEvent) => {
@@ -198,6 +202,12 @@ export function PolicyDetailPage() {
           {policy.region === '서울' ? '서울특별시' : policy.region}
           {policy.source === 'test' ? ' · 테스트 데이터' : ' · 공고 기준'}
         </p>
+
+        {isExample && (
+          <div className={styles.checkNotice}>
+            예시 데이터예요. 백엔드 연결 후 실제 지원 한도를 확인할 수 있어요.
+          </div>
+        )}
 
         {isClosed && (
           <div className={styles.closedNotice}>

@@ -105,7 +105,7 @@ export function FutureBenefitsPage() {
                 <h2 className={styles.cardTitle}>{item.policy.name}</h2>
                 <p className={styles.cardDesc}>
                   {isFallback
-                    ? item.policy.category
+                    ? `${item.policy.category} · 지원금 확인 불가`
                     : `${item.policy.category} · ${item.policy.benefit_amount}`}
                 </p>
               </div>
@@ -117,7 +117,11 @@ export function FutureBenefitsPage() {
         </div>
 
         <div className={styles.noteBlock}>
-          <p className={styles.noteStrong}>{matchResult.notice}</p>
+          <p className={styles.noteStrong}>
+            {isFallback
+              ? '예시 데이터예요. 미래 혜택 정보를 불러오지 못해 지원금은 확인 불가로 표시해요.'
+              : matchResult.notice}
+          </p>
           <p className={styles.noteSub}>사업별 상한이며 실제 지급액은 달라질 수 있어요.</p>
         </div>
       </div>
