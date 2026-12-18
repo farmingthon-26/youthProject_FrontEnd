@@ -1,0 +1,139 @@
+import type { PolicyCategory } from '@/entities/policy'
+
+export type InterestKey =
+  | 'housing'
+  | 'job'
+  | 'education'
+  | 'finance'
+  | 'startup'
+  | 'all'
+
+export type UserStatusValue = '학생' | '취업준비' | '재직' | '창업준비' | '기타'
+
+export type LivingSituation = 'preparing' | 'renting' | 'with_family'
+
+export interface HousingCondition {
+  livingSituation: LivingSituation
+  depositMan: number // 보증금 (만 원 단위)
+  monthlyRentMan: number // 월세 (만 원 단위)
+}
+
+export interface JobCondition {
+  seekingPeriod: 'under_6m' | '6m_to_1y' | 'over_1y'
+  hasWorkExperience: boolean
+  desiredSupport: 'allowance' | 'interview' | 'internship'
+}
+
+export interface EducationCondition {
+  enrollmentType: 'undergrad' | 'leave' | 'grad_or_jobseeker'
+  targetGoal: 'certificate' | 'tuition' | 'bootcamp'
+}
+
+export interface FinanceCondition {
+  incomeBracket: 'under_100' | '100_to_150' | 'over_150'
+  hasSavingsGoal: boolean
+}
+
+export interface StartupCondition {
+  stage: 'idea' | 'pre_founder' | 'under_3y'
+  needsWorkspace: boolean
+}
+
+export interface CategoryConditions {
+  housing: HousingCondition
+  job: JobCondition
+  education: EducationCondition
+  finance: FinanceCondition
+  startup: StartupCondition
+}
+
+export interface UserProfile {
+  interest: InterestKey
+  birthDate: string
+  age: number
+  sido: string
+  sigungu: string
+  status: UserStatusValue
+  conditions: CategoryConditions
+}
+
+export interface InterestOption {
+  key: InterestKey
+  label: string
+  apiCategories: PolicyCategory[]
+  tintVar: 'housing' | 'job' | 'edu' | 'finance' | 'startup' | 'all'
+}
+
+export const INTEREST_OPTIONS: InterestOption[] = [
+  { key: 'housing', label: '주거', apiCategories: ['주거'], tintVar: 'housing' },
+  { key: 'job', label: '일자리', apiCategories: ['일자리'], tintVar: 'job' },
+  { key: 'education', label: '교육·직업훈련', apiCategories: ['교육'], tintVar: 'edu' },
+  { key: 'finance', label: '금융·복지·문화', apiCategories: ['금융', '복지문화'], tintVar: 'finance' },
+  { key: 'startup', label: '참여·기반', apiCategories: ['창업'], tintVar: 'startup' },
+  { key: 'all', label: '전체 보기', apiCategories: [], tintVar: 'all' },
+]
+
+export interface StatusOption {
+  value: UserStatusValue
+  label: string
+  shortLabel: string
+}
+
+export const STATUS_OPTIONS: StatusOption[] = [
+  { value: '학생', label: '대학생·휴학생', shortLabel: '대학생·휴학생' },
+  { value: '취업준비', label: '취업 준비 중', shortLabel: '취업 준비 중' },
+  { value: '재직', label: '일하고 있어요', shortLabel: '재직 중' },
+  { value: '창업준비', label: '창업을 준비하고 있어요', shortLabel: '창업 준비' },
+  { value: '기타', label: '기타 상황이에요', shortLabel: '기타' },
+]
+
+export const REGION_MAP: Record<string, string[]> = {
+  서울: ['강서구', '마포구', '강남구', '관악구', '서대문구', '성동구', '송파구', '영등포구'],
+  경기: ['수원시', '성남시', '용인시', '고양시', '부천시', '화성시'],
+  부산: ['해운대구', '부산진구', '남구', '수영구', '동래구'],
+  인천: ['연수구', '남동구', '부평구', '서구'],
+  대전: ['유성구', '서구', '중구'],
+  대구: ['수성구', '중구', '달서구'],
+  광주: ['북구', '서구', '광산구'],
+}
+
+export const DEFAULT_USER_PROFILE: UserProfile = {
+  interest: 'housing',
+  birthDate: '2002-03-15',
+  age: 24,
+  sido: '서울',
+  sigungu: '강서구',
+  status: '학생',
+  conditions: {
+    housing: {
+      livingSituation: 'preparing',
+      depositMan: 4000,
+      monthlyRentMan: 76,
+    },
+    job: {
+      seekingPeriod: 'under_6m',
+      hasWorkExperience: false,
+      desiredSupport: 'allowance',
+    },
+    education: {
+      enrollmentType: 'undergrad',
+      targetGoal: 'certificate',
+    },
+    finance: {
+      incomeBracket: 'under_100',
+      hasSavingsGoal: true,
+    },
+    startup: {
+      stage: 'pre_founder',
+      needsWorkspace: true,
+    },
+  },
+}
+
+export function getInterestOption(key: InterestKey): InterestOption {
+  return INTEREST_OPTIONS.find((item) => item.key === key) ?? INTEREST_OPTIONS[0]
+}
+
+export function getStatusLabel(status: UserStatusValue): string {
+  return STATUS_OPTIONS.find((item) => item.value === status)?.label ?? status
+}
