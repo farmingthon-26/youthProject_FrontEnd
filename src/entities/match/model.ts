@@ -69,6 +69,10 @@ export interface MatchedPolicy {
   fit_reasons?: string[]
   matched_wants?: string[]
   housing_cost?: HousingCostOut | null
+  reference_only?: boolean
+  last_apply_start?: string | null
+  last_apply_end?: string | null
+  reference_note?: string
 }
 
 export interface ClosedReference extends MatchedPolicy {
@@ -77,6 +81,10 @@ export interface ClosedReference extends MatchedPolicy {
   last_apply_start: string | null
   last_apply_end: string | null
   reference_note: string
+}
+
+export function isClosedReference(item: MatchedPolicy): item is ClosedReference {
+  return item.reference_only === true || item.application_state === 'closed'
 }
 
 export interface BenefitTotals {
@@ -129,6 +137,12 @@ export interface ProfileResolved {
   district_code: string | null
 }
 
+export interface UnresolvedInput {
+  question_id: string
+  text: string
+  message: string
+}
+
 export interface RecommendResponse {
   total: number
   upcoming_count: number
@@ -138,6 +152,7 @@ export interface RecommendResponse {
   items: MatchedPolicy[]
   closed_reference: ClosedReference[]
   benefit_summary: BenefitSummary
+  unresolved_inputs?: UnresolvedInput[]
   data_sources: Record<string, number>
   contains_test_data: boolean
   data_notice: string | null
@@ -157,6 +172,7 @@ export interface PreviewResponse {
   follow_ups: FollowUp[]
   profile_resolved: ProfileResolved
   remaining_unknown: Record<string, number>
+  unresolved_inputs?: UnresolvedInput[]
   contains_test_data: boolean
   data_notice: string | null
   notice: string
@@ -171,8 +187,120 @@ export interface MatchResponse {
   notice: string
   closed_reference?: ClosedReference[]
   follow_ups?: FollowUp[]
+  unresolved_inputs?: UnresolvedInput[]
   contains_test_data?: boolean
   data_notice?: string | null
   profile_resolved?: ProfileResolved
   remaining_unknown?: Record<string, number>
+}
+
+export interface FormOption {
+  code: string
+  label: string
+  show_for: PolicyCategory[] | null
+}
+
+export interface FormQuestion {
+  id: string
+  label: string
+  type: 'choice' | 'amount'
+  select: 'single' | 'multi'
+  show_for: PolicyCategory[]
+  allow_other: boolean
+  allow_unknown: boolean
+  deprecated: boolean
+  request_field: string
+  show_when: Record<string, string[]> | null
+  options_by: Record<string, Record<string, string[]>> | null
+  unit: string | null
+  step: number | null
+  max: number | null
+  options: FormOption[]
+}
+
+export interface FormOptionsResponse {
+  categories: PolicyCategory[]
+  interest_groups: Array<{ id: string; label: string; categories: PolicyCategory[] }>
+  education_basic: {
+    label: string
+    request_field: string
+    allow_other: boolean
+    other_field: string
+    options: Array<{ code: EducationBasic; label: string }>
+    hint: string
+  }
+  district: { request_fields: string[]; note: string }
+  attribute_questions: Array<{ code: string; label: string }>
+  regions: string[]
+  education_levels: string[]
+  enrollment_by_level: Record<string, EnrollmentStatus[]>
+  education_hint: string
+  other_code: string
+  other_max_length: number
+  questions: FormQuestion[]
+  conflicts: Array<{
+    a: { question_id: string; code: string }
+    b: { question_id: string; code: string }
+  }>
+}
+
+export interface HousingSimRequest {
+  profile: RecommendRequest
+  deposit?: number
+  rent?: number
+  policy_ids?: string[]
+}
+
+export interface HousingSimRule {
+  type: 'separate' | 'converted'
+  deposit_max: number | null
+  rent_max: number | null
+  converted_rent_max: number | null
+  conversion_rate_pct: number | null
+  limit_inclusive: boolean
+  truncate_unit?: number | null
+  source: 'verified' | 'test'
+  notice_url: string | null
+  note: string | null
+}
+
+export interface HousingSimItem {
+  policy_id: string
+  name: string
+  rule: HousingSimRule
+  cost_check: HousingCostOut
+  application_state: ApplicationState
+  reference_only: boolean
+  eligibility: {
+    match_status: MatchStatus
+    needs_check_reasons: string[]
+  }
+  verdict:
+    | 'cost_exceeds'
+    | 'cost_ok_other_unconfirmed'
+    | 'cost_ok_pending_notice'
+    | 'cost_unknown'
+}
+
+export interface HousingSimResponse {
+  results: HousingSimItem[]
+  no_rule_policies: Array<{ policy_id: string; name?: string | null; message: string }>
+  excluded: Array<{ policy_id: string; reason: 'ineligible' | 'expired' }>
+  contains_test_data: boolean
+  notice: string
+}
+
+export interface EvaluateResponse {
+  policy_id: string
+  excluded: 'ineligible' | 'expired' | null
+  reference_only: boolean
+  match_status: MatchStatus | null
+  application_state: ApplicationState | null
+  days_left: number | null
+  checks: MatchCheck[]
+  needs_check_reasons: string[]
+  fit_reasons: string[]
+  benefit_calc: BenefitCalc | null
+  housing_cost: HousingCostOut | null
+  notice: string
 }

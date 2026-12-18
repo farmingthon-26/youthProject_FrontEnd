@@ -7,8 +7,10 @@ import {
 } from 'react'
 import {
   buildFallbackMatchResponse,
+  fetchFormOptions,
   requestPolicyPreview,
   requestPolicyRecommend,
+  type FormOptionsResponse,
   type MatchResponse,
   type MatchedPolicy,
 } from '@/entities/match'
@@ -46,9 +48,24 @@ function loadJsonStorage<T>(key: string, fallback: T): T {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<ScreenId[]>(['home'])
+  const [formOptions, setFormOptions] = useState<FormOptionsResponse | null>(null)
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE)
   const [activeConditionCategory, setActiveConditionCategory] =
     useState<Exclude<InterestKey, 'all'>>('housing')
+
+  useEffect(() => {
+    let active = true
+    fetchFormOptions()
+      .then((data) => {
+        if (active) setFormOptions(data)
+      })
+      .catch(() => {
+        // fallback to built-in form options when backend is offline
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const [matchResult, setMatchResult] = useState<MatchResponse>(() =>
     buildFallbackMatchResponse({
@@ -92,6 +109,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const next = { ...prev, ...patch }
       if (patch.interest && patch.interest !== prev.interest) {
         next.extras = { ...prev.extras, topics: topicsForInterest(patch.interest) }
+      }
+      if (patch.education && patch.education !== prev.education) {
+        next.extras = {
+          ...(next.extras ?? prev.extras),
+          graduation: null,
+          studyStatus: null,
+        }
+        if (patch.education !== '기타') {
+          next.educationOtherNote = ''
+        }
       }
       return next
     })
@@ -174,9 +201,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (overrideProfile?: UserProfile) => {
       const target = overrideProfile ?? profile
       const interests = getApiCategoriesForTopics(target.extras.topics)
+      const attributeKeys =
+        matchResult.follow_ups?.filter((f) => f.kind === 'attribute').map((f) => f.id) ?? []
       setIsMatching(true)
       try {
-        const res = await requestPolicyRecommend(target)
+        const res = await requestPolicyRecommend(target, { attributeKeys })
         setMatchResult(res.data)
         setMatchSource(res.source)
         if (res.data.items.length > 0) {
@@ -192,7 +221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsMatching(false)
       }
     },
-    [profile],
+    [matchResult.follow_ups, profile],
   )
 
   const resetAll = useCallback(() => {
@@ -260,6 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       navigate,
       goBack,
       resetAll,
+      formOptions,
       profile,
       updateProfile,
       updateCategoryCondition,
@@ -285,6 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       navigate,
       goBack,
       resetAll,
+      formOptions,
       profile,
       updateProfile,
       updateCategoryCondition,

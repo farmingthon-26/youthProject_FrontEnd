@@ -72,7 +72,7 @@ export const EXTRA_TOPIC_OPTIONS: ExtraTopicOption[] = [
 
 export type HousingType = 'independent_plan' | 'monthly' | 'jeonse' | 'family'
 export type GraduationStatus = 'enrolled' | 'expected' | 'graduated' | 'other'
-export type WorkType = 'none' | 'parttime' | 'fulltime' | 'other'
+export type WorkType = 'none' | 'parttime' | 'fulltime' | 'freelancer' | 'other'
 export type StudyStatus = 'enrolled' | 'leave' | 'graduated' | 'other'
 export type IncomeBracket = 'under_100' | '100_to_200' | 'over_200' | 'unknown'
 export type WelfareNeed = 'applicable' | 'unknown'
@@ -82,6 +82,8 @@ export type StartupPeriod = 'under_1y' | '1_to_3y' | 'over_3y'
 export interface ExtraConditions {
   topics: ExtraTopic[]
   housingType: HousingType | null
+  isHomeless: boolean
+  housingCostTouched: boolean
   graduation: GraduationStatus | null
   workType: WorkType | null
   workTypeNote: string
@@ -100,6 +102,7 @@ export interface UserProfile {
   sigungu: string
   status: UserStatusValue
   education: EducationLevel
+  educationOtherNote: string
   conditions: CategoryConditions
   extras: ExtraConditions
 }
@@ -119,6 +122,8 @@ export function createDefaultExtras(interest: InterestKey): ExtraConditions {
   return {
     topics: topicsForInterest(interest),
     housingType: null,
+    isHomeless: false,
+    housingCostTouched: false,
     graduation: null,
     workType: null,
     workTypeNote: '',
@@ -148,7 +153,7 @@ export const INTEREST_OPTIONS: InterestOption[] = [
   { key: 'job', label: '일자리', apiCategories: ['일자리', '창업'], tintVar: 'job' },
   { key: 'education', label: '교육·직업훈련', apiCategories: ['교육'], tintVar: 'edu' },
   { key: 'finance', label: '금융·복지·문화', apiCategories: ['금융', '복지문화'], tintVar: 'finance' },
-  { key: 'startup', label: '참여·기반', apiCategories: ['참여기반', '창업'], tintVar: 'startup' },
+  { key: 'startup', label: '참여·기반', apiCategories: ['참여기반'], tintVar: 'startup' },
   { key: 'all', label: '전체 보기', apiCategories: [], tintVar: 'all' },
 ]
 
@@ -188,6 +193,59 @@ export const REGION_MAP: Record<string, string[]> = {
   광주: ['북구', '서구', '광산구'],
 }
 
+export const SIGUNGU_CODE_MAP: Record<string, Record<string, string>> = {
+  서울: {
+    강서구: '11500',
+    마포구: '11440',
+    강남구: '11680',
+    관악구: '11620',
+    서대문구: '11410',
+    성동구: '11200',
+    송파구: '11710',
+    영등포구: '11560',
+  },
+  경기: {
+    수원시: '41110',
+    성남시: '41130',
+    용인시: '41460',
+    고양시: '41280',
+    부천시: '41190',
+    화성시: '41590',
+  },
+  부산: {
+    해운대구: '26350',
+    부산진구: '26230',
+    남구: '26290',
+    수영구: '26500',
+    동래구: '26260',
+  },
+  인천: {
+    연수구: '28185',
+    남동구: '28200',
+    부평구: '28237',
+    서구: '28260',
+  },
+  대전: {
+    유성구: '30200',
+    서구: '30170',
+    중구: '30140',
+  },
+  대구: {
+    수성구: '27260',
+    중구: '27110',
+    달서구: '27290',
+  },
+  광주: {
+    북구: '29170',
+    서구: '29140',
+    광산구: '29200',
+  },
+}
+
+export function getDistrictCode(sido: string, sigungu: string): string | undefined {
+  return SIGUNGU_CODE_MAP[sido]?.[sigungu]
+}
+
 export const DEFAULT_USER_PROFILE: UserProfile = {
   interest: 'housing',
   birthDate: '2002-03-15',
@@ -196,6 +254,7 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   sigungu: '강서구',
   status: '학생',
   education: '대학교 재학',
+  educationOtherNote: '',
   conditions: {
     housing: {
       livingSituation: 'preparing',
