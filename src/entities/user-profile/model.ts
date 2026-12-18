@@ -145,10 +145,10 @@ export interface InterestOption {
 
 export const INTEREST_OPTIONS: InterestOption[] = [
   { key: 'housing', label: '주거', apiCategories: ['주거'], tintVar: 'housing' },
-  { key: 'job', label: '일자리', apiCategories: ['일자리'], tintVar: 'job' },
+  { key: 'job', label: '일자리', apiCategories: ['일자리', '창업'], tintVar: 'job' },
   { key: 'education', label: '교육·직업훈련', apiCategories: ['교육'], tintVar: 'edu' },
   { key: 'finance', label: '금융·복지·문화', apiCategories: ['금융', '복지문화'], tintVar: 'finance' },
-  { key: 'startup', label: '참여·기반', apiCategories: ['창업'], tintVar: 'startup' },
+  { key: 'startup', label: '참여·기반', apiCategories: ['참여기반', '창업'], tintVar: 'startup' },
   { key: 'all', label: '전체 보기', apiCategories: [], tintVar: 'all' },
 ]
 

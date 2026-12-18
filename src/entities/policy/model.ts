@@ -2,9 +2,44 @@ import type { UserStatusValue } from '@/entities/user-profile'
 
 export type PolicySource = 'test' | 'public_api'
 
-export type PolicyCategory = '일자리' | '주거' | '교육' | '금융' | '복지문화' | '창업'
+export type PolicyCategory = '일자리' | '주거' | '교육' | '금융' | '복지문화' | '창업' | '참여기반'
 
 export type BenefitType = 'monthly' | 'one_time'
+
+export interface PolicyDocuments {
+  items: string[]
+  text: string
+  source: 'verified' | 'public_api'
+}
+
+export interface HousingCostRule {
+  type: 'separate' | 'converted'
+  deposit_max: number | null
+  rent_max: number | null
+  converted_rent_max: number | null
+  conversion_rate_pct: number | null
+  limit_inclusive: boolean
+  truncate_unit?: number | null
+  verified?: boolean
+  notice_url?: string | null
+  note?: string | null
+}
+
+export interface HousingCostOut {
+  meets: boolean | null
+  converted_rent: number | null
+  converted_rent_exact: string | null
+  limit: number | null
+  over_by: number | null
+  hint: Record<string, number | null> | null
+  formula: string | null
+  missing: string[] | null
+  rent_used?: number | null
+  stage?: 'deposit_cap' | 'basic_rent' | 'converted' | 'separate' | null
+  rule_type: 'separate' | 'converted'
+  source: 'verified' | 'test'
+  notice_url: string | null
+}
 
 export interface Policy {
   id: string
@@ -13,6 +48,7 @@ export interface Policy {
   target: string
   min_age: number | null
   max_age: number | null
+  max_age_basic?: number | null
   region: string
   category: PolicyCategory
   benefit_amount: string
@@ -27,6 +63,47 @@ export interface Policy {
   benefit_months: number | null
   benefit_is_maximum: boolean
   exclusive_with: string[] | null
+  conditions_verified?: boolean
+  notice_url?: string | null
+  sub_region?: string | null
+  extra_regions?: string[]
+  apply_always?: boolean
+  apply_closed?: boolean
+  summary?: string | null
+  application_method?: string | null
+  documents?: PolicyDocuments | null
+  reference_urls?: string[]
+  sigungu_codes?: string[]
+  required_attributes?: string[]
+  housing_cost_rule?: HousingCostRule | null
+}
+
+export interface EasyExplanationResponse {
+  policy_id: string
+  text: string
+  source: 'ai' | 'template'
+  cached: boolean
+  disclaimer: string
+}
+
+export interface FaqItem {
+  id: string
+  question: string
+  answer: string
+  source: 'policy_data' | 'none'
+}
+
+export interface FaqResponse {
+  policy_id: string
+  items: FaqItem[]
+  official_url: string | null
+}
+
+export interface AskResponse {
+  answer: string
+  answer_source: 'faq' | 'ai' | 'fallback'
+  used_fields: string[]
+  official_url: string | null
 }
 
 export interface PolicyListResponse {
@@ -184,6 +261,12 @@ export const CHECKLIST_BY_CATEGORY: Record<PolicyCategory, string[]> = {
     '사업계획서 초안',
     '주민등록등본',
     '사실증명(사업자등록 여부 확인)',
+    '해당 연도 공고와 신청 기간 확인',
+  ],
+  참여기반: [
+    '신분증 및 본인 확인 서류',
+    '주민등록등본',
+    '참여 신청서',
     '해당 연도 공고와 신청 기간 확인',
   ],
 }
