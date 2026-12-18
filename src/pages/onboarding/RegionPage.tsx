@@ -30,7 +30,7 @@ export function RegionPage() {
           <br />
           살고 있나요?
         </h1>
-        <p className={styles.subtitle}>시연 지역에서 한 곳을 골라 주세요.</p>
+        <p className={styles.subtitle}>전국 시·도와 시·군·구 중 거주지를 골라 주세요.</p>
 
         <div className={styles.regionControls}>
           <div className={styles.selectGrid}>
