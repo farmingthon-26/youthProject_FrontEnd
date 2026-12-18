@@ -7,13 +7,15 @@ import {
   Leaf,
   type LucideIcon,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { simulateHousingCost, type HousingSimResponse } from '@/entities/match'
 import {
   EXTRA_TOPIC_OPTIONS,
   type ExtraConditions,
   type ExtraTopic,
 } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
-import { cn, formatManUnit } from '@/shared/lib'
+import { cn, formatManUnit, formatManWon } from '@/shared/lib'
 import { Button, StepperCard } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './ExtraConditionsPage.module.css'
@@ -53,7 +55,8 @@ const GRADUATIONS = [
 const WORK_TYPES = [
   { value: 'none', label: '미취업' },
   { value: 'parttime', label: '아르바이트' },
-  { value: 'fulltime', label: '정규직' },
+  { value: 'fulltime', label: '재직 중' },
+  { value: 'freelancer', label: '프리랜서' },
   { value: 'other', label: '기타' },
 ] as const
 
@@ -119,6 +122,8 @@ function ChipGroup<T extends string>({ label, options, value, onChange }: ChipGr
 export function ExtraConditionsPage() {
   const {
     profile,
+    matchResult,
+    matchSource,
     updateExtras,
     updateCategoryCondition,
     runPolicyMatch,
@@ -130,6 +135,65 @@ export function ExtraConditionsPage() {
   const { extras } = profile
   const { depositMan, monthlyRentMan } = profile.conditions.housing
   const has = (topic: ExtraTopic) => extras.topics.includes(topic)
+
+  const [housingSim, setHousingSim] = useState<HousingSimResponse | null>(null)
+  const [isSimulating, setIsSimulating] = useState(false)
+
+  const showDepositStepper = extras.housingType !== 'family'
+  const showRentStepper = extras.housingType !== 'family' && extras.housingType !== 'jeonse'
+
+  useEffect(() => {
+    if (matchSource !== 'api' || !extras.topics.includes('housing') || !extras.housingCostTouched) {
+      return
+    }
+    if (!showDepositStepper) return
+
+    let active = true
+    const timer = window.setTimeout(() => {
+      setIsSimulating(true)
+      const depositWon = Math.max(0, Math.round(depositMan * 10_000))
+      const rentWon = showRentStepper ? Math.max(0, Math.round(monthlyRentMan * 10_000)) : undefined
+      simulateHousingCost(profile, { depositWon, rentWon })
+        .then((res) => {
+          if (active) setHousingSim(res)
+        })
+        .catch(() => {
+          if (active) setHousingSim(null)
+        })
+        .finally(() => {
+          if (active) setIsSimulating(false)
+        })
+    }, 300)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [
+    depositMan,
+    extras.housingCostTouched,
+    extras.topics,
+    matchSource,
+    monthlyRentMan,
+    profile,
+    showDepositStepper,
+    showRentStepper,
+  ])
+
+  const showEnrollmentQuestions = profile.education !== '대학교 졸업'
+  const filteredGraduations =
+    profile.education === '대학교 재학'
+      ? GRADUATIONS.filter((g) => g.value === 'enrolled' || g.value === 'expected')
+      : GRADUATIONS
+  const filteredStudyStatuses =
+    profile.education === '대학교 재학'
+      ? STUDY_STATUSES.filter((s) => s.value === 'enrolled' || s.value === 'leave')
+      : profile.education === '고졸 이하'
+        ? STUDY_STATUSES.filter((s) => s.value !== 'leave')
+        : STUDY_STATUSES
+
+  const attributeFollowUp = matchResult.follow_ups?.find((f) => f.kind === 'attribute')
+  const welfareQuestionLabel = attributeFollowUp?.label ?? '중소기업 재직 등 특화 대상에 해당하나요?'
 
   const toggleTopic = (topic: ExtraTopic) => {
     const topics = has(topic)
@@ -193,52 +257,134 @@ export function ExtraConditionsPage() {
               value={extras.housingType}
               onChange={set('housingType')}
             />
-            <p className={styles.question}>보증금과 월세는 얼마인가요?</p>
-            <div className={styles.stepperStack}>
-              <StepperCard
-                label="보증금 · 500만 원씩"
-                valueText={formatManUnit(depositMan)}
-                onDecrement={() =>
-                  updateCategoryCondition('housing', { depositMan: Math.max(0, depositMan - 500) })
-                }
-                onIncrement={() =>
-                  updateCategoryCondition('housing', {
-                    depositMan: Math.min(12000, depositMan + 500),
-                  })
-                }
-                disableDecrement={depositMan <= 0}
-                disableIncrement={depositMan >= 12000}
-              />
-              <StepperCard
-                label="월세 · 1만 원씩"
-                valueText={formatManUnit(monthlyRentMan)}
-                onDecrement={() =>
-                  updateCategoryCondition('housing', {
-                    monthlyRentMan: Math.max(10, monthlyRentMan - 1),
-                  })
-                }
-                onIncrement={() =>
-                  updateCategoryCondition('housing', {
-                    monthlyRentMan: Math.min(150, monthlyRentMan + 1),
-                  })
-                }
-                disableDecrement={monthlyRentMan <= 10}
-                disableIncrement={monthlyRentMan >= 150}
-              />
+            <div className={styles.chipRow} role="group" aria-label="무주택 여부">
+              <button
+                type="button"
+                aria-pressed={extras.isHomeless}
+                className={cn(styles.chip, extras.isHomeless && styles.chipSelected)}
+                onClick={() => updateExtras({ isHomeless: !extras.isHomeless })}
+              >
+                무주택
+              </button>
             </div>
+            {showDepositStepper && (
+              <>
+                <p className={styles.question}>
+                  {showRentStepper ? '보증금과 월세는 얼마인가요?' : '보증금은 얼마인가요?'}
+                </p>
+                <div className={styles.stepperStack}>
+                  <StepperCard
+                    label="보증금 · 500만 원씩"
+                    valueText={formatManUnit(depositMan)}
+                    onDecrement={() => {
+                      updateExtras({ housingCostTouched: true })
+                      updateCategoryCondition('housing', {
+                        depositMan: Math.max(0, depositMan - 500),
+                      })
+                    }}
+                    onIncrement={() => {
+                      updateExtras({ housingCostTouched: true })
+                      updateCategoryCondition('housing', {
+                        depositMan: Math.min(12000, depositMan + 500),
+                      })
+                    }}
+                    disableDecrement={depositMan <= 0}
+                    disableIncrement={depositMan >= 12000}
+                  />
+                  {showRentStepper && (
+                    <StepperCard
+                      label="월세 · 1만 원씩"
+                      valueText={formatManUnit(monthlyRentMan)}
+                      onDecrement={() => {
+                        updateExtras({ housingCostTouched: true })
+                        updateCategoryCondition('housing', {
+                          monthlyRentMan: Math.max(10, monthlyRentMan - 1),
+                        })
+                      }}
+                      onIncrement={() => {
+                        updateExtras({ housingCostTouched: true })
+                        updateCategoryCondition('housing', {
+                          monthlyRentMan: Math.min(150, monthlyRentMan + 1),
+                        })
+                      }}
+                      disableDecrement={monthlyRentMan <= 10}
+                      disableIncrement={monthlyRentMan >= 150}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+            {isSimulating && (
+              <p className={styles.simMeta}>주거비 기준을 시뮬레이션하고 있어요...</p>
+            )}
+            {!isSimulating && housingSim && housingSim.results.length > 0 && (
+              <div className={styles.simBox} aria-label="월세 시뮬레이션 결과">
+                {housingSim.results.slice(0, 2).map((item) => {
+                  const { cost_check } = item
+                  const statusLabel =
+                    item.verdict === 'cost_exceeds'
+                      ? '주거비 기준 초과'
+                      : item.verdict === 'cost_unknown'
+                        ? '금액 추가 입력 필요'
+                        : '주거비 기준 충족'
+                  return (
+                    <div key={item.policy_id} className={styles.simItem}>
+                      <div className={styles.simHeader}>
+                        <span className={styles.simName}>
+                          {item.name}
+                          {item.reference_only ? ' (지난 공고 참고)' : ''}
+                        </span>
+                        <span
+                          className={cn(
+                            styles.simBadge,
+                            item.verdict === 'cost_exceeds' && styles.simBadgeWarn,
+                          )}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+                      {cost_check.converted_rent !== null && (
+                        <p className={styles.simLine}>
+                          환산월세 약 {formatManWon(cost_check.converted_rent)}
+                          {cost_check.limit !== null
+                            ? ` / 기준 ${formatManWon(cost_check.limit)}`
+                            : ''}
+                        </p>
+                      )}
+                      {item.verdict === 'cost_exceeds' && cost_check.hint && (
+                        <p className={styles.simHint}>
+                          {cost_check.hint.reduce_rent_by !== null &&
+                          cost_check.hint.reduce_rent_by !== undefined
+                            ? `월세를 ${formatManWon(cost_check.hint.reduce_rent_by)} 낮추면 기준 이내예요.`
+                            : cost_check.hint.reduce_deposit_by !== null &&
+                                cost_check.hint.reduce_deposit_by !== undefined
+                              ? `보증금을 ${formatManWon(cost_check.hint.reduce_deposit_by)} 낮추면 기준 이내예요.`
+                              : '보증금과 월세를 함께 조정해 보세요.'}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+                <p className={styles.simNotice}>{housingSim.notice}</p>
+              </div>
+            )}
           </div>
         )}
 
         {has('job') && (
           <div className={styles.section}>
             {renderHeading('job')}
-            <p className={styles.question}>졸업하셨나요?</p>
-            <ChipGroup
-              label="졸업 여부"
-              options={GRADUATIONS}
-              value={extras.graduation}
-              onChange={set('graduation')}
-            />
+            {showEnrollmentQuestions && (
+              <>
+                <p className={styles.question}>졸업하셨나요?</p>
+                <ChipGroup
+                  label="졸업 여부"
+                  options={filteredGraduations}
+                  value={extras.graduation}
+                  onChange={set('graduation')}
+                />
+              </>
+            )}
             <p className={styles.question}>현재 근로 형태는 무엇인가요?</p>
             <ChipGroup
               label="근로 형태"
@@ -251,6 +397,7 @@ export function ExtraConditionsPage() {
                 type="text"
                 className={styles.textInput}
                 placeholder="현재 근로 형태를 직접 입력해 주세요."
+                maxLength={50}
                 value={extras.workTypeNote}
                 onChange={(e) => updateExtras({ workTypeNote: e.target.value })}
                 aria-label="근로 형태 직접 입력"
@@ -259,13 +406,13 @@ export function ExtraConditionsPage() {
           </div>
         )}
 
-        {has('education') && (
+        {has('education') && showEnrollmentQuestions && (
           <div className={styles.section}>
             {renderHeading('education')}
             <p className={styles.question}>현재 학업 상태는 어떤가요?</p>
             <ChipGroup
               label="학업 상태"
-              options={STUDY_STATUSES}
+              options={filteredStudyStatuses}
               value={extras.studyStatus}
               onChange={set('studyStatus')}
             />
@@ -288,7 +435,7 @@ export function ExtraConditionsPage() {
         {has('welfare') && (
           <div className={styles.section}>
             {renderHeading('welfare')}
-            <p className={styles.question}>정책별 필요한 조건</p>
+            <p className={styles.question}>{welfareQuestionLabel}</p>
             <ChipGroup
               label="정책별 필요 조건"
               options={WELFARE_NEEDS}

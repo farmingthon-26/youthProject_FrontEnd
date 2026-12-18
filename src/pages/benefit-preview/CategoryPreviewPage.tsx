@@ -51,8 +51,15 @@ const PREVIEW_COPY: Record<SimCategory, CategoryPreviewCopy> = {
 }
 
 export function CategoryPreviewPage() {
-  const { profile, matchResult, activeConditionCategory, selectPolicy, navigate, goBack } =
-    useAppState()
+  const {
+    profile,
+    matchResult,
+    matchSource,
+    activeConditionCategory,
+    selectPolicy,
+    navigate,
+    goBack,
+  } = useAppState()
 
   const category: SimCategory = isSimCategory(activeConditionCategory)
     ? activeConditionCategory
@@ -64,8 +71,24 @@ export function CategoryPreviewPage() {
   const categoryItems = matchResult.items.filter((item) =>
     interestOption.apiCategories.includes(item.policy.category),
   )
-  const totalWon = categoryItems.reduce((sum, item) => sum + (item.benefit_calc.total_amount ?? 0), 0)
-  const headlineAmount = totalWon > 0 ? formatManWon(totalWon) : copy.fallbackAmount
+  const summary = matchResult.benefit_summary
+  const potential = summary.potential
+  const coverage = summary.coverage
+
+  let headlineAmount: string
+  if (potential.period_total !== null && potential.period_total > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.period_total)}`
+  } else if (potential.monthly_sum > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}월 ${formatManWon(potential.monthly_sum)}`
+  } else if (potential.one_time_sum > 0) {
+    headlineAmount = `${summary.includes_maximum_amounts ? '최대 ' : ''}${formatManWon(potential.one_time_sum)}`
+  } else if (matchSource === 'fallback') {
+    headlineAmount = copy.fallbackAmount
+  } else if (coverage?.status === 'unconfirmed') {
+    headlineAmount = '공고 확인 필요'
+  } else {
+    headlineAmount = '0원'
+  }
 
   const handleCheckConditions = () => {
     const primary =
@@ -84,11 +107,39 @@ export function CategoryPreviewPage() {
           <Badge tone={copy.badgeTone}>{interestOption.label}</Badge>
         </div>
 
-        <p className={styles.lead}>조건이 맞으면 최대</p>
+        <p className={styles.lead}>조건이 맞으면</p>
         <h1 className={cn(styles.bigAmount, styles.bigAmountCat)}>{headlineAmount}</h1>
         <p className={styles.metaLine}>
           만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
+
+        <div className={styles.summaryStrip} aria-label="지원금 합산 요약">
+          <div className={styles.summaryRow}>
+            <span>확정 월 지급 / 1회 지급</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(summary.confirmed.monthly_sum)} · 1회{' '}
+              {formatManWon(summary.confirmed.one_time_sum)}
+            </span>
+          </div>
+          <div className={styles.summaryRow}>
+            <span>추가 확인 포함 예상(월 / 1회)</span>
+            <span className={styles.summaryVal}>
+              월 {formatManWon(potential.monthly_sum)} · 1회{' '}
+              {formatManWon(potential.one_time_sum)}
+            </span>
+          </div>
+          {potential.period_total === null && (
+            <div className={styles.summaryRow}>
+              <span>전체 기간 총액</span>
+              <span className={styles.summaryVal}>산정 불가</span>
+            </div>
+          )}
+          {coverage?.message && (
+            <div className={styles.summaryRow}>
+              <span>{coverage.message}</span>
+            </div>
+          )}
+        </div>
 
         <div className={cn(styles.bannerCard, styles.bannerCat)}>
           <div className={styles.bannerText}>
