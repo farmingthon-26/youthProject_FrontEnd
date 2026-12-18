@@ -9,7 +9,7 @@ export function HousingPreviewPage() {
 
   const handleCheckConditions = () => {
     setActiveConditionCategory('housing')
-    navigate('condition-step-1')
+    navigate('condition-step-0')
   }
 
   return (

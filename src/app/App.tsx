@@ -7,6 +7,7 @@ import {
 import { ConditionStep1Page, ConditionStep2Page } from '@/pages/category-conditions'
 import { ChecklistPage } from '@/pages/checklist'
 import { HomePage } from '@/pages/home'
+import { CategoryResultPage, CategorySimulationPage } from '@/pages/category-simulation'
 import { HousingResultPage, RentSimulationPage } from '@/pages/housing-simulation'
 import { AgePage, InterestPage, RegionPage, StatusPage } from '@/pages/onboarding'
 import { PolicyDetailPage } from '@/pages/policy-detail'
@@ -14,7 +15,7 @@ import { SavedPage } from '@/pages/saved'
 import { AppShell } from '@/widgets/app-shell'
 
 function ScreenRouter() {
-  const { screen, navigate, resetAll } = useAppState()
+  const { screen, jumpTo, resetAll, activeConditionCategory } = useAppState()
 
   const renderScreen = () => {
     switch (screen) {
@@ -26,14 +27,14 @@ function ScreenRouter() {
         return <AgePage />
       case 'region':
         return <RegionPage />
-      case 'status':
-        return <StatusPage />
       case 'preview-housing':
         return <HousingPreviewPage />
       case 'preview-all':
         return <AllBenefitsPreviewPage />
       case 'preview-category':
         return <CategoryPreviewPage />
+      case 'condition-step-0':
+        return <StatusPage />
       case 'condition-step-1':
         return <ConditionStep1Page />
       case 'condition-step-2':
@@ -42,6 +43,10 @@ function ScreenRouter() {
         return <HousingResultPage />
       case 'rent-simulation':
         return <RentSimulationPage />
+      case 'category-result':
+        return <CategoryResultPage />
+      case 'category-simulation':
+        return <CategorySimulationPage />
       case 'policy-detail':
         return <PolicyDetailPage />
       case 'checklist':
@@ -52,7 +57,12 @@ function ScreenRouter() {
   }
 
   return (
-    <AppShell screen={screen} onSelectScreen={navigate} onReset={resetAll}>
+    <AppShell
+      screen={screen}
+      category={activeConditionCategory}
+      onSelectScreen={jumpTo}
+      onReset={resetAll}
+    >
       {renderScreen()}
     </AppShell>
   )

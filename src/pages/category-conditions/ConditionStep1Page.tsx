@@ -122,7 +122,7 @@ export function ConditionStep1Page() {
           </div>
         </div>
         <div className={styles.footer}>
-          <Button fullWidth onClick={() => navigate('condition-step-2')}>
+          <Button fullWidth onClick={() => navigate('category-result')}>
             내 결과 보기
           </Button>
         </div>
@@ -172,7 +172,7 @@ export function ConditionStep1Page() {
           </div>
         </div>
         <div className={styles.footer}>
-          <Button fullWidth onClick={() => navigate('condition-step-2')}>
+          <Button fullWidth onClick={() => navigate('category-result')}>
             내 결과 보기
           </Button>
         </div>
@@ -222,7 +222,7 @@ export function ConditionStep1Page() {
           </div>
         </div>
         <div className={styles.footer}>
-          <Button fullWidth onClick={() => navigate('condition-step-2')}>
+          <Button fullWidth onClick={() => navigate('category-result')}>
             내 결과 보기
           </Button>
         </div>
@@ -272,7 +272,7 @@ export function ConditionStep1Page() {
         </div>
       </div>
       <div className={styles.footer}>
-        <Button fullWidth onClick={() => navigate('condition-step-2')}>
+        <Button fullWidth onClick={() => navigate('category-result')}>
           내 결과 보기
         </Button>
       </div>

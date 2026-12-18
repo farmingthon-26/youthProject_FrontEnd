@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { FEATURED_CARD_NEWS } from '@/entities/policy'
-import { getStatusLabel } from '@/entities/user-profile'
+import { getInterestOption, getStatusLabel } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
-import { formatManWon } from '@/shared/lib'
+import { cn, formatManWon } from '@/shared/lib'
 import { Button } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
 import styles from './BenefitPreview.module.css'
@@ -21,19 +22,15 @@ export function AllBenefitsPreviewPage() {
   const displayHeadlineAmount =
     potentialTotal !== null && potentialTotal > 0 ? formatManWon(potentialTotal) : '345만 원'
 
-  const handleOpenHousing = () => {
-    setActiveConditionCategory('housing')
-    navigate('condition-step-1')
-  }
+  const [selectedCardId, setSelectedCardId] = useState(FEATURED_CARD_NEWS[0].id)
+  const selectedCard =
+    FEATURED_CARD_NEWS.find((card) => card.id === selectedCardId) ?? FEATURED_CARD_NEWS[0]
+  const selectedLabel = getInterestOption(selectedCard.categoryKey).label
 
-  const handleCardNewsClick = (policyId: string, categoryKey: 'housing' | 'job' | 'education' | 'finance' | 'startup') => {
-    selectPolicy(policyId)
-    if (categoryKey === 'housing') {
-      setActiveConditionCategory('housing')
-      navigate('condition-step-1')
-    } else {
-      navigate('policy-detail')
-    }
+  const handleContinue = () => {
+    selectPolicy(selectedCard.policyId)
+    setActiveConditionCategory(selectedCard.categoryKey)
+    navigate('condition-step-0')
   }
 
   return (
@@ -89,25 +86,27 @@ export function AllBenefitsPreviewPage() {
             <button
               key={card.id}
               type="button"
-              className={styles.newsCard}
-              onClick={() => handleCardNewsClick(card.policyId, card.categoryKey)}
+              className={cn(styles.newsCard, card.id === selectedCardId && styles.newsCardSelected)}
+              aria-pressed={card.id === selectedCardId}
+              onClick={() => setSelectedCardId(card.id)}
             >
               <div className={styles.newsTop}>
                 <span>{card.number}</span>
                 <span>{card.slides}</span>
               </div>
               <p className={styles.newsTitle}>{card.title}</p>
+              <span className={styles.newsTag}>{getInterestOption(card.categoryKey).label}</span>
               <span className={styles.newsAmount}>{card.highlightAmount}</span>
             </button>
           ))}
         </div>
 
-        <p className={styles.centerHint}>궁금한 분야부터 눌러 보세요.</p>
+        <p className={styles.centerHint}>카드를 눌러 궁금한 분야를 골라 보세요.</p>
       </div>
 
       <div className={styles.footer}>
-        <Button fullWidth onClick={handleOpenHousing}>
-          주거 조건부터 확인하기
+        <Button fullWidth onClick={handleContinue}>
+          {selectedLabel} 조건부터 확인하기
         </Button>
       </div>
     </section>

@@ -197,6 +197,22 @@
   transform: translateY(-2px);
 }
 
+.newsCardSelected {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+  background-color: #1b2a4a;
+}
+
+.newsTag {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .newsTop {
   display: flex;
   justify-content: space-between;
@@ -215,7 +231,7 @@
 }
 
 .newsAmount {
-  margin-top: 14px;
+  margin-top: 10px;
   font-size: 13px;
   font-weight: 700;
   color: #60a5fa;
@@ -232,4 +248,67 @@
 .footer {
   padding: 12px 20px 20px;
   flex-shrink: 0;
+}
+
+/* Category-specific preview (job / education / finance / startup) */
+.cat-job {
+  --cat-fg: var(--tint-job-fg);
+  --cat-grad: #f59e0b;
+}
+
+.cat-education {
+  --cat-fg: var(--tint-edu-fg);
+  --cat-grad: #22c08a;
+}
+
+.cat-finance {
+  --cat-fg: var(--tint-finance-fg);
+  --cat-grad: #9b5cf6;
+}
+
+.cat-startup {
+  --cat-fg: var(--tint-startup-fg);
+  --cat-grad: #ec4899;
+}
+
+.bigAmountCat {
+  color: var(--cat-fg);
+}
+
+.bannerCat {
+  background: linear-gradient(135deg, var(--cat-fg) 0%, var(--cat-grad) 100%);
+}
+
+.exampleList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.exampleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-surface);
+}
+
+.exampleMain {
+  min-width: 0;
+}
+
+.exampleName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.35;
+}
+
+.exampleAmount {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--cat-fg, var(--color-primary));
+  font-weight: 700;
 }

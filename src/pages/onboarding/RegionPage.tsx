@@ -8,7 +8,7 @@ import styles from './Onboarding.module.css'
 const SIDO_LIST = Object.keys(REGION_MAP)
 
 export function RegionPage() {
-  const { profile, updateProfile, navigate, goBack } = useAppState()
+  const { profile, updateProfile, runPolicyMatch, isMatching, navigate, goBack } = useAppState()
   const sigunguList = REGION_MAP[profile.sido] ?? REGION_MAP.서울
 
   const handleSidoChange = (sido: string) => {
@@ -17,6 +17,17 @@ export function RegionPage() {
       sido,
       sigungu: nextDistricts[0] ?? '',
     })
+  }
+
+  const handleNext = async () => {
+    await runPolicyMatch()
+    if (profile.interest === 'housing') {
+      navigate('preview-housing')
+    } else if (profile.interest === 'all') {
+      navigate('preview-all')
+    } else {
+      navigate('preview-category')
+    }
   }
 
   return (
@@ -88,8 +99,8 @@ export function RegionPage() {
       </div>
 
       <div className={styles.footer}>
-        <Button fullWidth onClick={() => navigate('status')}>
-          다음
+        <Button fullWidth onClick={handleNext} disabled={isMatching}>
+          {isMatching ? '혜택을 계산하고 있어요...' : '예상 혜택 확인하기'}
         </Button>
       </div>
     </section>

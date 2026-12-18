@@ -27,18 +27,12 @@ export function StatusPage() {
 
   const handleConfirm = async () => {
     await runPolicyMatch()
-    if (profile.interest === 'housing') {
-      navigate('preview-housing')
-    } else if (profile.interest === 'all') {
-      navigate('preview-all')
-    } else {
-      navigate('preview-category')
-    }
+    navigate('condition-step-1')
   }
 
   return (
     <section className={styles.page}>
-      <StepHeader title="기본 정보" onBack={goBack} totalSteps={6} currentStep={4} />
+      <StepHeader title="추가 조건" onBack={goBack} totalSteps={6} currentStep={4} />
 
       <div className={styles.content}>
         <h1 className={styles.title}>
@@ -78,7 +72,7 @@ export function StatusPage() {
 
       <div className={styles.footer}>
         <Button fullWidth onClick={handleConfirm} disabled={isMatching}>
-          {isMatching ? '혜택을 계산하고 있어요...' : '예상 혜택 확인하기'}
+          {isMatching ? '혜택을 계산하고 있어요...' : '다음'}
         </Button>
       </div>
     </section>

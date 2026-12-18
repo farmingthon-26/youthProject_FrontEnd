@@ -28,7 +28,7 @@ export function InterestPage() {
 
   return (
     <section className={styles.page}>
-      <StepHeader title="관심 분야" onBack={goBack} totalSteps={5} currentStep={1} />
+      <StepHeader title="관심 분야" onBack={goBack} totalSteps={6} currentStep={1} />
 
       <div className={styles.content}>
         <h1 className={styles.title}>
