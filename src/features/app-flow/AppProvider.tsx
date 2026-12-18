@@ -12,9 +12,11 @@ import {
   type MatchedPolicy,
 } from '@/entities/match'
 import {
+  CATEGORY_SIM,
   CHECKLIST_BY_CATEGORY,
   SHOWCASE_SEOUL_RENT_POLICY,
   type Policy,
+  type SimCategory,
 } from '@/entities/policy'
 import {
   DEFAULT_USER_PROFILE,
@@ -94,13 +96,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
-    setProfile((prev) => {
-      const next = { ...prev, ...patch }
-      if (patch.interest && patch.interest !== 'all') {
-        setActiveConditionCategory(patch.interest)
-      }
-      return next
-    })
+    setProfile((prev) => ({ ...prev, ...patch }))
+    if (patch.interest && patch.interest !== 'all') {
+      setActiveConditionCategory(patch.interest)
+    }
+  }, [])
+
+  const jumpTo = useCallback((next: ScreenId, category?: Exclude<InterestKey, 'all'>) => {
+    if (category) {
+      setActiveConditionCategory(category)
+      setProfile((prev) => (prev.interest === 'all' ? prev : { ...prev, interest: category }))
+    }
+    setHistory((prev) => (prev[prev.length - 1] === next ? prev : [...prev, next]))
+  }, [])
+
+  const setSimulationValue = useCallback((category: SimCategory, value: number) => {
+    const field = CATEGORY_SIM[category].simField
+    setProfile((prev) => ({
+      ...prev,
+      conditions: {
+        ...prev.conditions,
+        [category]: { ...prev.conditions[category], [field]: value },
+      },
+    }))
   }, [])
 
   const updateCategoryCondition = useCallback(
@@ -230,6 +248,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleChecklistItem,
       activeConditionCategory,
       setActiveConditionCategory,
+      setSimulationValue,
+      jumpTo,
     }),
     [
       screen,
@@ -253,6 +273,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       checkedIndicesByPolicy,
       toggleChecklistItem,
       activeConditionCategory,
+      setSimulationValue,
+      jumpTo,
     ],
   )
 

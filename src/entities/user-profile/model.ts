@@ -22,21 +22,25 @@ export interface JobCondition {
   seekingPeriod: 'under_6m' | '6m_to_1y' | 'over_1y'
   hasWorkExperience: boolean
   desiredSupport: 'allowance' | 'interview' | 'internship'
+  simMonths: number // 시뮬레이션: 수당 수령 개월 수
 }
 
 export interface EducationCondition {
   enrollmentType: 'undergrad' | 'leave' | 'grad_or_jobseeker'
   targetGoal: 'certificate' | 'tuition' | 'bootcamp'
+  expenseMan: number // 시뮬레이션: 지출 교육비 (만 원)
 }
 
 export interface FinanceCondition {
   incomeBracket: 'under_100' | '100_to_150' | 'over_150'
   hasSavingsGoal: boolean
+  monthlyDepositMan: number // 시뮬레이션: 월 납입액 (만 원)
 }
 
 export interface StartupCondition {
   stage: 'idea' | 'pre_founder' | 'under_3y'
   needsWorkspace: boolean
+  requestedFundMan: number // 시뮬레이션: 필요 사업화 자금 (만 원)
 }
 
 export interface CategoryConditions {
@@ -114,18 +118,22 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
       seekingPeriod: 'under_6m',
       hasWorkExperience: false,
       desiredSupport: 'allowance',
+      simMonths: 6,
     },
     education: {
       enrollmentType: 'undergrad',
       targetGoal: 'certificate',
+      expenseMan: 30,
     },
     finance: {
       incomeBracket: 'under_100',
       hasSavingsGoal: true,
+      monthlyDepositMan: 50,
     },
     startup: {
       stage: 'pre_founder',
       needsWorkspace: true,
+      requestedFundMan: 800,
     },
   },
 }

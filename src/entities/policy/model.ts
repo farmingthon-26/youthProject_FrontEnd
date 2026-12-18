@@ -129,6 +129,24 @@ export const FEATURED_CARD_NEWS: CardNewsItem[] = [
     categoryKey: 'job',
     policyId: 'test-002',
   },
+  {
+    id: 'news-04',
+    number: '04',
+    slides: '4장',
+    title: '월 50만 원 넣으면\n정부가 얼마나 보태줄까?',
+    highlightAmount: '연 최대 28.8만 원',
+    categoryKey: 'finance',
+    policyId: 'test-006',
+  },
+  {
+    id: 'news-05',
+    number: '05',
+    slides: '5장',
+    title: '아이디어만 있어도\n사업화 자금 받을 수 있을까?',
+    highlightAmount: '최대 1,000만 원',
+    categoryKey: 'startup',
+    policyId: 'test-003',
+  },
 ]
 
 export const CHECKLIST_BY_CATEGORY: Record<PolicyCategory, string[]> = {

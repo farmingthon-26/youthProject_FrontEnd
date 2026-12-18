@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { MatchResponse, MatchedPolicy } from '@/entities/match'
-import type { Policy } from '@/entities/policy'
+import type { Policy, SimCategory } from '@/entities/policy'
 import type { CategoryConditions, InterestKey, UserProfile } from '@/entities/user-profile'
 import type { ScreenId } from './model'
 
@@ -30,6 +30,8 @@ export interface AppContextValue {
   toggleChecklistItem: (policyId: string, index: number) => void
   activeConditionCategory: Exclude<InterestKey, 'all'>
   setActiveConditionCategory: (cat: Exclude<InterestKey, 'all'>) => void
+  setSimulationValue: (category: SimCategory, value: number) => void
+  jumpTo: (next: ScreenId, category?: Exclude<InterestKey, 'all'>) => void
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)
