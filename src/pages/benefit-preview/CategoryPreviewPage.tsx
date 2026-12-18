@@ -1,5 +1,5 @@
 import { CATEGORY_SIM, isSimCategory, type SimCategory } from '@/entities/policy'
-import { getInterestOption, getStatusLabel } from '@/entities/user-profile'
+import { getInterestOption } from '@/entities/user-profile'
 import { useAppState } from '@/features/app-flow'
 import { cn, formatManWon } from '@/shared/lib'
 import { Badge, Button, Mascot } from '@/shared/ui'
@@ -87,7 +87,7 @@ export function CategoryPreviewPage() {
         <p className={styles.lead}>조건이 맞으면 최대</p>
         <h1 className={cn(styles.bigAmount, styles.bigAmountCat)}>{headlineAmount}</h1>
         <p className={styles.metaLine}>
-          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {getStatusLabel(profile.status)}
+          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
 
         <div className={cn(styles.bannerCard, styles.bannerCat)}>

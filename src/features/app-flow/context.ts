@@ -18,6 +18,7 @@ export interface AppContextValue {
   matchResult: MatchResponse
   matchSource: 'api' | 'fallback'
   isMatching: boolean
+  runPolicyPreview: (overrideProfile?: UserProfile) => Promise<MatchResponse>
   runPolicyMatch: (overrideProfile?: UserProfile) => Promise<MatchResponse>
   selectedPolicyId: string
   selectedMatchedPolicy: MatchedPolicy

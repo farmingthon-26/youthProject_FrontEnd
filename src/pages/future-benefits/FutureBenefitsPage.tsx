@@ -1,5 +1,4 @@
 import { useAppState } from '@/features/app-flow'
-import { getStatusLabel } from '@/entities/user-profile'
 import { cn, formatManWon } from '@/shared/lib'
 import { Badge, Button, Mascot } from '@/shared/ui'
 import { StepHeader } from '@/widgets/step-header'
@@ -29,7 +28,7 @@ export function FutureBenefitsPage() {
         <p className={styles.lead}>조건이 맞으면 최대</p>
         <h1 className={styles.bigAmount}>{headlineAmount}</h1>
         <p className={styles.metaLine}>
-          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {getStatusLabel(profile.status)}
+          만 {profile.age}세 · {profile.sido} {profile.sigungu} · {profile.education}
         </p>
 
         <div className={styles.cardStack}>
