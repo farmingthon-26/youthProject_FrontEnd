@@ -21,7 +21,7 @@ export function AgePage() {
 
   return (
     <section className={styles.page}>
-      <StepHeader title="기본 정보" onBack={goBack} totalSteps={6} currentStep={2} />
+      <StepHeader title="기본 정보" onBack={goBack} totalSteps={4} currentStep={2} />
 
       <div className={styles.content}>
         <h1 className={styles.title}>
